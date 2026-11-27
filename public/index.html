@@ -155,6 +155,10 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 .mbox{position:fixed;z-index:30;left:12px;right:12px;max-width:536px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0004;overflow:hidden}
 .mbox[hidden]{display:none}.mbox button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 12px;min-height:48px;text-align:left}.mbox button+button{border-top:1px solid var(--line)}.mbox small{display:block;color:var(--soft);font-size:12px}
 .men{border:0;background:none;padding:0;color:var(--clay);font-weight:700}
+.vwrap{position:relative;flex:none;width:100%;aspect-ratio:4/5;scroll-snap-align:start;background:#000}.vwrap>img{width:100%;height:100%;object-fit:cover;display:block}.vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.vplay{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:30px;display:grid;place-items:center;padding-left:6px}.vwrap.loading .vplay{font-size:13px;padding:0;width:120px;border-radius:99px;height:44px}
+.vbadge{position:absolute;top:6px;right:6px;width:22px;height:22px;fill:#fff;filter:drop-shadow(0 1px 2px #0008)}
+.thumbs video{width:76px;height:95px;object-fit:cover;border-radius:8px;flex:none;background:#000}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -184,7 +188,7 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 <div class="sheet" id="sheet" hidden><form class="sbox" id="cf">
   <div class="grab"></div><h2>Nova publicação</h2>
   <div class="seg kseg"><button type="button" data-act="kind" data-k="foto" class="on">Foto</button><button type="button" data-act="kind" data-k="prova">Prova</button><button type="button" data-act="kind" data-k="trilha">Trilha</button></div>
-  <label class="pick"><input type="file" accept="image/*" multiple id="cfile"><span id="cpick">Escolher fotos (até 5)</span></label>
+  <label class="pick"><input type="file" accept="image/*,video/*" multiple id="cfile"><span id="cpick">Escolher fotos (até 5) ou um vídeo (até 15 s)</span></label>
   <div class="thumbs" id="cthumbs"></div>
   <div class="pf">
     <input type="text" id="cname" placeholder="Nome" maxlength="80">
@@ -270,6 +274,78 @@ const mkAssets = () => ({
     return {id: 'fs:' + d.id};
   }
 });
+/* ---------- vídeo: comprime no aparelho (até 15 s, ~640 px) e guarda em partes no Firestore ---------- */
+const VMAX = 15, VCHUNK = 500000;
+const once = (el, ev, ms = 15000) => new Promise((ok, bad) => { const t = setTimeout(() => bad({code: 'video-read'}), ms); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, {once: true}); });
+const b64of = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
+const u8of = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+async function encodeVideo(file, onp) {
+  const url = URL.createObjectURL(file), v = document.createElement('video');
+  v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = url;
+  v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px'; document.body.append(v);
+  try {
+    await once(v, 'loadedmetadata');
+    const dur = Math.min(VMAX, isFinite(v.duration) && v.duration > 0 ? v.duration : VMAX);
+    const k = Math.min(1, 640 / Math.max(v.videoWidth || 640, v.videoHeight || 640)), c = document.createElement('canvas');
+    c.width = Math.max(2, Math.round((v.videoWidth || 640) * k / 2) * 2); c.height = Math.max(2, Math.round((v.videoHeight || 800) * k / 2) * 2);
+    const g = c.getContext('2d');
+    v.muted = true; v.currentTime = Math.min(0.2, dur / 2); await once(v, 'seeked');
+    g.drawImage(v, 0, 0, c.width, c.height);
+    const poster = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+    const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const mime = window.MediaRecorder && c.captureStream ? types.find(t => MediaRecorder.isTypeSupported(t)) : null;
+    if (!mime) {
+      if (file.size <= 3000000 && /mp4/.test(file.type) && dur >= (v.duration || 0)) return {blob: file, mime: 'mp4', poster};
+      throw {code: 'video-encode'};
+    }
+    const stream = c.captureStream(30); let actx = null;
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); const sn = actx.createMediaElementSource(v), dst = actx.createMediaStreamDestination(); sn.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); v.muted = false; } catch (e) { v.muted = true; }
+    const rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 850000, audioBitsPerSecond: 64000}), parts = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    const done = new Promise(r => { rec.onstop = r; });
+    v.currentTime = 0; await once(v, 'seeked');
+    rec.start(500); await v.play();
+    let raf = 0; const stop = () => { if (rec.state !== 'inactive') { v.pause(); rec.stop(); } };
+    const draw = () => { g.drawImage(v, 0, 0, c.width, c.height); onp(Math.min(99, Math.round(v.currentTime / dur * 100))); if (v.currentTime >= dur || v.ended) return stop(); raf = requestAnimationFrame(draw); };
+    draw(); const guard = setTimeout(stop, (dur + 6) * 1000);
+    await done; clearTimeout(guard); cancelAnimationFrame(raf); try { actx && actx.close(); } catch (e) {}
+    const blob = new Blob(parts, {type: mime.split(';')[0]});
+    if (!blob.size) throw {code: 'video-encode'};
+    if (blob.size > 6000000) throw {code: 'video-big'};
+    return {blob, mime: mime.startsWith('video/mp4') ? 'mp4' : 'webm', poster};
+  } finally { v.pause(); v.remove(); URL.revokeObjectURL(url); }
+}
+async function uploadVideo(res, onp) {
+  const poster = (await mkAssets().upload(res.poster)).id, me = auth.currentUser.uid;
+  let ref;
+  if (stor) { const r = sref(stor, `u/${me}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${res.mime}`); await uploadBytes(r, res.blob, {contentType: 'video/' + res.mime}); ref = 'url:' + await getDownloadURL(r); }
+  else {
+    const buf = new Uint8Array(await res.blob.arrayBuffer()), ids = [], n = Math.ceil(buf.length / VCHUNK);
+    for (let i = 0; i < n; i++) { onp(i + 1, n); const d = await addDoc(collection(fs, 'images'), {data: 'b64:' + b64of(buf.subarray(i * VCHUNK, (i + 1) * VCHUNK)), owner: me, created: Date.now(), part: i}); ids.push(d.id); }
+    ref = ids.join(',');
+  }
+  return 'vid|' + res.mime + '|' + poster + '|' + ref;
+}
+const isVid = x => String(x || '').startsWith('vid|');
+const vparse = x => { const [, mime, poster, ...rest] = String(x).split('|'); return {mime, poster, ref: rest.join('|')}; };
+const thumbOf = x => isVid(x) ? vparse(x).poster : x;
+const VIDS = {};
+async function playVid(key, wrap) {
+  if (VIDS[key]) { mountVids(); VIDS[key].play().catch(() => {}); return; }
+  if (wrap.classList.contains('loading')) return;
+  wrap.classList.add('loading'); const btn = wrap.querySelector('.vplay'); if (btn) btn.textContent = 'Carregando…';
+  try {
+    const {mime, ref} = vparse(key); let url;
+    if (ref.startsWith('url:')) url = ref.slice(4);
+    else { const parts = []; for (const id of ref.split(',')) { const x = await getDoc(doc(fs, 'images/' + id)), d = x.exists() && x.data().data; if (typeof d !== 'string' || !d.startsWith('b64:')) throw 0; parts.push(u8of(d.slice(4))); } url = URL.createObjectURL(new Blob(parts, {type: 'video/' + mime})); }
+    const v = document.createElement('video'); v.src = url; v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.loop = true;
+    v.onerror = () => toast(mime === 'webm' ? 'Este vídeo foi gravado num Android e não toca neste aparelho.' : 'Não foi possível tocar o vídeo.');
+    VIDS[key] = v; mountVids(); v.play().catch(() => {});
+  } catch (e) { toast('Não foi possível carregar o vídeo.'); wrap.classList.remove('loading'); if (btn) btn.textContent = '▶'; }
+}
+function mountVids() { document.querySelectorAll('.vwrap').forEach(w => { const v = VIDS[w.dataset.vid]; if (v && v.parentNode !== w) { const wasPlaying = v.dataset.playing === '1'; w.append(v); w.classList.remove('loading'); const b = w.querySelector('.vplay'); if (b) b.remove(); if (wasPlaying) v.play().catch(() => {}); } }); }
+document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO') { e.target.dataset.playing = '1'; document.querySelectorAll('.vwrap video').forEach(o => { if (o !== e.target) o.pause(); }); } }, true);
+document.addEventListener('pause', e => { if (e.target.tagName === 'VIDEO' && e.target.isConnected) e.target.dataset.playing = ''; }, true);
 /* Images: Storage URLs load directly; images kept in Firestore ("fs:<id>") load lazily after render. */
 const IMGC = {}, IMGP = {}, PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const src = id => { id = String(id || ''); if (id.startsWith('fs:')) return IMGC[id] ? `src="${IMGC[id]}"` : `src="${PX}" data-fs="${id.replace(/[^A-Za-z0-9:_-]/g, '')}"`; return `src="${/^https:\/\//.test(id) ? id.replace(/"/g, '%22') : PX}"`; };
@@ -355,7 +431,7 @@ function askNames() {
 function media(p) {
   const imgs = imgsOf(p), ev = isEv(p) ? p.event : null;
   const b = S.burst && S.burst.id === p.id && Date.now() - S.burst.t < 900 ? `<div class="burst" style="animation-delay:-${Date.now() - S.burst.t}ms">${HEARTFILL}</div>` : '';
-  if (imgs.length) return `<div class="media" data-dbl="${esc(p.id)}"><div class="car" data-id="${esc(p.id)}">${imgs.map(i => `<img ${src(i)} alt="" loading="lazy" draggable="false">`).join('')}</div>
+  if (imgs.length) return `<div class="media" data-dbl="${esc(p.id)}"><div class="car" data-id="${esc(p.id)}">${imgs.map(i => isVid(i) ? `<div class="vwrap" data-vid="${esc(i)}"><img ${src(vparse(i).poster)} alt="" draggable="false"><button class="vplay" data-act="vplay" aria-label="Reproduzir vídeo">▶</button></div>` : `<img ${src(i)} alt="" loading="lazy" draggable="false">`).join('')}</div>
     ${imgs.length > 1 ? `<span class="cnt">1/${imgs.length}</span><button class="cbtn l" data-act="cprev" aria-label="Anterior">‹</button><button class="cbtn r" data-act="cnext" aria-label="Próxima">›</button>` : ''}${b}</div>
     ${imgs.length > 1 ? `<div class="dots">${imgs.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`;
   if (ev) { const x = pdate(ev.date); return `<div class="media" data-dbl="${esc(p.id)}"><div class="poster"><span class="kind">${kindL(p.kind)}</span><span class="big">${x ? x.getDate() + ' ' + MES[x.getMonth()].toUpperCase() : ''}${ev.time ? ' · ' + esc(ev.time) : ''}</span><h2>${esc(ev.name)}</h2><p>${[...evWhere(ev), ev.km ? ev.km + ' km de percurso' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p></div>${b}</div>`; }
@@ -417,7 +493,7 @@ function postCard(p) {
 
 function tile(p) {
   const im = imgsOf(p);
-  const inner = im.length ? `<img ${src(im[0])} alt="" loading="lazy">${im.length > 1 ? I.multi : ''}` :
+  const inner = im.length ? `<img ${src(thumbOf(im[0]))} alt="" loading="lazy">${isVid(im[0]) ? '<svg class="vbadge" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' : im.length > 1 ? I.multi : ''}` :
     isEv(p) ? `<div class="etile"><b>${(pdate(p.event.date) || {getDate: () => '?'}).getDate()}</b><span>${esc(p.event.name)}</span></div>` : `<div class="etile"><span>${esc((p.caption || '').slice(0, 40))}</span></div>`;
   return `<button class="tile" data-act="post" data-id="${esc(p.id)}">${inner}</button>`;
 }
@@ -483,7 +559,7 @@ function activity() {
     ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && S.posts.some(p => p.id === c.post)).map(c => ({u: c.author, t: c.created, txt: 'mencionou você: ' + c.text, p: c.post, c: 1}))
   ].sort((a, b) => b.t - a.t).slice(0, 80);
   if (!it.length) return emptyBox('Nenhuma atividade ainda', 'Quando curtirem, comentarem, mencionarem ou seguirem você, aparece aqui.');
-  return it.map(a => { const p = a.p && P(a.p), im = p && imgsOf(p)[0];
+  return it.map(a => { const p = a.p && P(a.p), im = p && imgsOf(p)[0] && thumbOf(imgsOf(p)[0]);
     return `<div class="act"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(a.u)}">${av(a.u, 44)}</button><p><b>${esc(nm(a.u))}</b> ${esc(a.txt)} <small>${ago(a.t)}</small></p>
     ${a.f ? followBtn(a.u) : p ? `<button class="th" data-act="post" data-id="${esc(p.id)}">${im ? `<img class="th" ${src(im)} alt="">` : ''}</button>` : ''}</div>`; }).join('');
 }
@@ -535,7 +611,7 @@ function login() {
   <div class="two"><button class="btn">Entrar</button><button class="btn ghost" type="button" data-act="signup">Criar conta</button></div>
   <button type="button" class="more" style="margin:0 auto" data-act="reset">Esqueci a senha</button><small style="display:block;text-align:center;color:var(--soft)">${APP_VERSION === 'APP' + 'VERSION' ? '' : 'Versão ' + esc(APP_VERSION)}</small><p class="msg" id="lmsg"></p></form></div>`;
 }
-const DBERR = c => ({'permission-denied': 'O Firebase recusou a gravação: publique as regras do Firestore (aba Regras).', 'not-found': 'O banco Firestore ainda não foi criado no console do Firebase.', 'failed-precondition': 'O banco Firestore ainda não foi criado no console do Firebase.', 'unavailable': 'Sem conexão com o Firebase. Confira a internet.', 'invalid-argument': 'A foto ficou grande demais. Tente outra.', 'resource-exhausted': 'A cota gratuita do Firebase acabou por hoje.', 'unauthenticated': 'Sua sessão expirou. Saia e entre de novo.'})[String(c || '').replace('firestore/', '')];
+const DBERR = c => ({'permission-denied': 'O Firebase recusou a gravação: publique as regras do Firestore (aba Regras).', 'not-found': 'O banco Firestore ainda não foi criado no console do Firebase.', 'failed-precondition': 'O banco Firestore ainda não foi criado no console do Firebase.', 'unavailable': 'Sem conexão com o Firebase. Confira a internet.', 'invalid-argument': 'A foto ficou grande demais. Tente outra.', 'video-read': 'Não foi possível abrir este vídeo. Tente outro.', 'video-encode': 'Este aparelho não conseguiu preparar o vídeo. Tente um vídeo mais curto.', 'video-big': 'O vídeo ficou grande demais. Use um trecho mais curto.', 'resource-exhausted': 'A cota gratuita do Firebase acabou por hoje.', 'unauthenticated': 'Sua sessão expirou. Saia e entre de novo.'})[String(c || '').replace('firestore/', '')];
 const AUTHERR = {'auth/invalid-credential': 'E-mail ou senha incorretos. Se você criou a conta pelo Google, entre pelo navegador com o Google e crie uma senha em Perfil → Editar perfil.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/email-already-in-use': 'Este e-mail já tem conta. Toque em Entrar.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/invalid-email': 'E-mail inválido.', 'auth/missing-password': 'Digite a senha.', 'auth/too-many-requests': 'Muitas tentativas. Espere uns 15 minutos e tente de novo. Se você criou a conta pelo Google, crie uma senha em Perfil → Editar perfil pelo navegador.', 'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de criar a senha.', 'auth/provider-already-linked': 'Sua conta já tem senha. Use Trocar senha.', 'auth/credential-already-in-use': 'Este e-mail já tem senha em outra conta.', 'auth/network-request-failed': 'Sem internet. Tente de novo.', 'auth/unauthorized-domain': 'Este endereço não está autorizado no Firebase (veja o LEIA-ME).', 'auth/operation-not-allowed': 'Este tipo de login não foi ativado no Firebase (veja o LEIA-ME).'};
 const lmsg = (e, ok) => { const m = $('#lmsg'); if (m) m.textContent = ok || AUTHERR[e && e.code] || 'Não deu certo. Tente de novo.'; };
 function lfVals() { const f = $('#lf'); return f ? [f.elements.email.value.trim(), f.elements.pass.value] : ['', '']; }
@@ -561,6 +637,7 @@ function render() {
   const keep = [...document.querySelectorAll('#main form')].map(f => [fk(f), [...f.elements].filter(x => x.name && x.type !== 'file').map(x => [x.name, x.value])]);
   const ae = document.activeElement, ak = ae && ae.form && ae.name && ae.closest('#main') ? [fk(ae.form), ae.name] : null;
   const cars = [...document.querySelectorAll('.car')].map(c => [c.dataset.id, c.scrollLeft]);
+  Object.values(VIDS).forEach(v => { v.dataset.playing = v.paused ? '' : '1'; });
   const r = S.route;
   $('#main').innerHTML = !CONFIG_OK ? setup() : !S.me ? (S.status === 'login' ? login() : '<p class="note">Carregando…</p>') : r.t === 'home' ? home() : r.t === 'explore' ? explore() : r.t === 'events' ? events() : r.t === 'act' ? activity() : r.t === 'prof' ? profile(r.uid) :
     r.t === 'fol' ? folList(r.uid, r.m) :
@@ -571,6 +648,7 @@ function render() {
   $('#top').innerHTML = header(); $('#nav').innerHTML = nav();
   window.scrollTo(0, y);
   if (S.cpost) renderC();
+  mountVids();
   loadImgs();
   if (S.me) { const n = actCount(); if (n !== S.badge) { S.badge = n; try { if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => {}); else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {} } }
 }
@@ -601,7 +679,7 @@ function openStory(uid) {
 function showStory() {
   clearTimeout(SV.tm);
   const rc = recent(), uid = SV.users[SV.u]; if (!uid || !rc.has(uid)) return closeStory();
-  SV.items = rc.get(uid).slice().reverse().flatMap(p => imgsOf(p).map(img => ({p, img})));
+  SV.items = rc.get(uid).slice().reverse().flatMap(p => imgsOf(p).map(img => ({p, img: thumbOf(img)})));
   const it = SV.items[SV.i]; if (!it) return closeStory();
   $('#sbars').innerHTML = SV.items.map((_, k) => `<i class="${k < SV.i ? 'done' : k === SV.i ? 'now' : ''}"><b></b></i>`).join('');
   $('#shd').innerHTML = `${av(uid, 34)}<button class="who" style="color:#fff" data-act="sprof" data-uid="${esc(uid)}"><b>${esc(nm(uid))}</b><small>${ago(it.p.created)}</small></button><button class="ib" style="color:#fff" data-act="sclose" aria-label="Fechar">${I.x}</button>`;
@@ -621,7 +699,7 @@ async function shrink(f, max = 1600) {
 }
 function openSheet(kind) {
   if (!need()) return;
-  S.kind = kind || 'foto'; S.files = [];
+  S.kind = kind || 'foto'; S.files = []; S.video = null;
   $('#cf').reset(); $('#cthumbs').innerHTML = ''; $('#cmsg').textContent = '';
   const evs = S.posts.filter(isEv);
   $('#ctag').innerHTML = '<option value="">Marcar prova ou trilha (opcional)</option>' + evs.map(p => `<option value="${esc(p.id)}">${kindL(p.kind)}: ${esc(p.event.name)}</option>`).join('');
@@ -633,20 +711,25 @@ function syncKind() {
   document.querySelectorAll('.kseg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.kind));
   $('#ctag').hidden = S.kind !== 'foto';
   $('#cname').placeholder = S.kind === 'trilha' ? 'Nome da trilha' : 'Nome da prova';
-  $('#cpick').textContent = S.files.length ? `${S.files.length} ${S.files.length === 1 ? 'foto escolhida' : 'fotos escolhidas'} · toque para trocar` : S.kind === 'foto' ? 'Escolher fotos (até 5)' : 'Fotos de capa (opcional)';
+  $('#cpick').textContent = S.video ? '1 vídeo escolhido · toque para trocar' : S.files.length ? `${S.files.length} ${S.files.length === 1 ? 'foto escolhida' : 'fotos escolhidas'} · toque para trocar` : S.kind === 'foto' ? 'Escolher fotos (até 5) ou um vídeo (até 15 s)' : 'Fotos de capa ou vídeo (opcional)';
 }
 $('#ccity').addEventListener('change', e => { const n = e.target.value === '__new'; $('#cnewcity').hidden = !n; if (n) $('#cnewcity').focus(); });
 $('#cfile').addEventListener('change', e => {
-  S.files = [...(e.target.files || [])].slice(0, 5);
-  $('#cthumbs').innerHTML = ''; S.files.forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; $('#cthumbs').append(im); });
-  if ((e.target.files || []).length > 5) toast('Só as 5 primeiras fotos serão usadas.');
+  const all = [...(e.target.files || [])], vid = all.find(f => /^video\//.test(f.type));
+  S.video = vid || null; S.files = vid ? [] : all.filter(f => /^image\//.test(f.type) || !f.type).slice(0, 5);
+  $('#cthumbs').innerHTML = '';
+  if (vid) { const v = document.createElement('video'); v.src = URL.createObjectURL(vid); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'metadata'; $('#cthumbs').append(v);
+    v.onloadedmetadata = () => { if (v.duration > VMAX + 0.5) toast('O vídeo tem mais de 15 s: serão usados os primeiros 15 segundos.'); };
+    if (all.length > 1) toast('Um vídeo por publicação: as outras escolhas foram ignoradas.'); }
+  else { S.files.forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; $('#cthumbs').append(im); });
+    if (all.length > 5) toast('Só as 5 primeiras fotos serão usadas.'); }
   syncKind();
 });
 $('#cf').addEventListener('submit', async e => {
   e.preventDefault(); if (S.busy) return;
   const msg = $('#cmsg'), isE = S.kind !== 'foto';
   const ev = isE ? {name: $('#cname').value.trim(), date: $('#cdate').value, time: $('#ctime').value, city: $('#ccity').value === '__new' ? normCity($('#cnewcity').value) : $('#ccity').value, place: $('#cplace').value.trim(), km: Number($('#ckm').value) || 0, level: $('#clevel').value, vagas: S.kind === 'trilha' ? Number($('#cvagas').value) || 0 : 0, link: fixUrl($('#clink').value)} : null;
-  if (!isE && !S.files.length) { msg.textContent = 'Escolha pelo menos uma foto.'; return; }
+  if (!isE && !S.files.length && !S.video) { msg.textContent = 'Escolha uma foto ou um vídeo.'; return; }
   if (isE && (!ev.name || !ev.date)) { msg.textContent = 'Informe pelo menos o nome e a data.'; return; }
   if (isE && !ev.city) { msg.textContent = $('#ccity').value === '__new' ? 'Digite o nome da nova cidade.' : 'Escolha a cidade.'; return; }
   if (isE && ev.link === null) { msg.textContent = 'O link de inscrição não parece válido. Confira o endereço.'; return; }
@@ -654,6 +737,11 @@ $('#cf').addEventListener('submit', async e => {
   S.busy = true; $('#cgo').disabled = true;
   try {
     const imgs = [];
+    if (S.video) {
+      msg.textContent = 'Preparando o vídeo… 0%';
+      const res = await encodeVideo(S.video, pc => { msg.textContent = `Preparando o vídeo… ${pc}%`; });
+      imgs.push(await uploadVideo(res, (i, n) => { msg.textContent = `Enviando o vídeo… parte ${i} de ${n}`; }));
+    }
     for (let k = 0; k < S.files.length; k++) { msg.textContent = `Enviando foto ${k + 1} de ${S.files.length}…`; const r = await S.assets.upload(await shrink(S.files[k])); imgs.push(r.id); }
     msg.textContent = 'Publicando…';
     const tagId = isE ? '' : $('#ctag').value, tp = tagId && S.posts.find(p => p.id === tagId);
@@ -694,7 +782,10 @@ const like = id => toggle('likes', id + '__' + S.me, liked(id), {post: id, user:
 async function delPost(id) {
   const pp = S.posts.find(x => x.id === id);
   try { await S.db.doc('posts/' + id).delete();
-    if (pp) for (const im of imgsOf(pp)) if (String(im).startsWith('fs:')) { try { await S.db.doc('images/' + im.slice(3)).delete(); } catch (er) {} }
+    if (pp) for (const im of imgsOf(pp)) {
+      const ids = isVid(im) ? [vparse(im).poster, ...(vparse(im).ref.startsWith('url:') ? [] : vparse(im).ref.split(',').map(x => 'fs:' + x))] : [im];
+      for (const x of ids) if (String(x).startsWith('fs:')) { try { await S.db.doc('images/' + String(x).slice(3)).delete(); } catch (er) {} }
+    }
     toast('Publicação removida'); if (S.route.t === 'post') back();
   } catch (e) { toast((e && DBERR(e.code)) || 'Não foi possível excluir.'); return; }
   // limpeza do que é de cada um; o que a regra não deixar apagar fica invisível (o post não existe mais)
@@ -703,7 +794,7 @@ async function delPost(id) {
 
 document.addEventListener('click', async e => {
   const dbl = e.target.closest('[data-dbl]');
-  if (dbl && !e.target.closest('button')) {
+  if (dbl && !e.target.closest('button') && !e.target.closest('video')) {
     const id = dbl.dataset.dbl, now = Date.now();
     if (S.tap && S.tap.id === id && now - S.tap.t < 380) { S.tap = null; if (!need()) return; S.burst = {id, t: now}; if (!liked(id)) like(id); render(); setTimeout(() => { if (S.burst && S.burst.t === now) { S.burst = null; } }, 950); }
     else S.tap = {id, t: now};
@@ -734,6 +825,7 @@ document.addEventListener('click', async e => {
     case 'ex': S.ex = t.dataset.f; render(); break;
     case 'evtab': S.evTab = t.dataset.f; render(); break;
     case 'ptab': S.ptab = t.dataset.f; render(); break;
+    case 'vplay': playVid(t.closest('.vwrap').dataset.vid, t.closest('.vwrap')); break;
     case 'editlink': S.editLink = S.editLink === id ? null : id; render(); { const f = document.getElementById('lk-' + id); if (f) f.elements.link.focus(); } break;
     case 'menu': S.menu = S.menu === id || !id ? null : id; render(); break;
     case 'back': back(); break;
