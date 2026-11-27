@@ -152,6 +152,9 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 .insc{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--clay);color:#fff;font-weight:700;text-decoration:none;min-height:46px;padding:10px 16px;font-size:16px}
 .insc.sm{display:inline-flex;min-height:34px;padding:6px 12px;font-size:13.5px;border-radius:99px;margin-top:6px}
 .lform{display:flex;gap:8px;padding:10px 12px;background:var(--sand)}
+.mbox{position:fixed;z-index:30;left:12px;right:12px;max-width:536px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0004;overflow:hidden}
+.mbox[hidden]{display:none}.mbox button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 12px;min-height:48px;text-align:left}.mbox button+button{border-top:1px solid var(--line)}.mbox small{display:block;color:var(--soft);font-size:12px}
+.men{border:0;background:none;padding:0;color:var(--clay);font-weight:700}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -194,7 +197,7 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
     <input type="text" id="clink" placeholder="Link de inscrição (opcional), ex.: https://…" inputmode="url" autocomplete="off" maxlength="500">
     <div class="tf"><input type="number" id="cvagas" placeholder="Vagas (deixe vazio se não tiver limite)" min="0" inputmode="numeric"></div>
   </div>
-  <textarea id="ccap" placeholder="Escreva uma legenda…" maxlength="1500"></textarea>
+  <textarea id="ccap" placeholder="Escreva uma legenda… use @ para marcar alguém" maxlength="1500"></textarea>
   <select id="ctag" aria-label="Marcar evento"></select>
   <div class="two"><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn" id="cgo">Publicar</button></div>
   <p class="msg" id="cmsg"></p>
@@ -203,7 +206,7 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 <div class="sheet" id="csheet" hidden><div class="sbox">
   <div class="grab"></div><h2>Comentários</h2>
   <div class="clist" id="clist"></div>
-  <form class="cform" id="ccf"><input type="text" name="t" placeholder="Adicione um comentário…" maxlength="500" autocomplete="off"><button class="btn">Publicar</button></form>
+  <form class="cform" id="ccf"><input type="text" name="t" placeholder="Comente… use @ para marcar alguém" maxlength="500" autocomplete="off"><button class="btn">Publicar</button></form>
 </div></div>
 
 <div class="story" id="story" hidden><div class="sw">
@@ -212,6 +215,7 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
   <div class="simg"><img id="simg" alt=""><button class="tap l" data-act="sprev" aria-label="Anterior"></button><button class="tap r" data-act="snext" aria-label="Próxima"></button></div>
   <div class="scap" id="scap"></div>
 </div></div>
+<div class="mbox" id="mbox" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
@@ -363,6 +367,17 @@ const citiesAll = () => { const seen = new Map(); [...CITIES, ...S.posts.filter(
 const cityOf = ev => ev.city || CITIES.find(c => c.toLowerCase() === String(ev.place || '').trim().toLowerCase()) || '';
 const evCity = ev => ev.city || ev.place || '';
 const evWhere = ev => [ev.city, ev.place].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
+/* ---- menções com @ ---- */
+const mentionable = () => { const ids = new Set(people()); if (S.me) ids.delete(S.me); return [...ids].filter(u => prof(u).name); };
+const findMentions = text => { const t = String(text || ''), out = []; mentionable().map(u => [u, prof(u).name]).sort((a, b) => b[1].length - a[1].length).forEach(([u, n]) => { if (t.toLowerCase().includes('@' + n.toLowerCase()) && !out.includes(u)) out.push(u); }); return out; };
+function rich(text, mentions) {
+  let h = esc(text || '');
+  (mentions || []).map(u => [u, prof(u).name]).filter(x => x[1]).sort((a, b) => b[1].length - a[1].length).forEach(([u, n]) => {
+    const tag = esc('@' + n), re = new RegExp(tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    h = h.replace(re, m => `<button class="men" data-act="prof" data-uid="${esc(u)}">${m}</button>`);
+  });
+  return h;
+}
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
 const inscBtn = (ev, sm) => ev.link && /^https?:\/\//i.test(ev.link) ? `<a class="insc${sm ? ' sm' : ''}" ${linkAttrs(ev.link)}>${sm ? 'Inscrição' : 'Fazer inscrição'} ↗</a>` : '';
@@ -392,10 +407,10 @@ function postCard(p) {
     <button class="ib" data-act="cmt" data-id="${esc(p.id)}" aria-label="Comentar">${I.chat}</button><span class="sp"></span>
     <button class="ib${saved(p.id) ? ' on' : ''}" data-act="save" data-id="${esc(p.id)}" aria-label="Salvar">${I.save}</button></div>
   ${lk.length ? `<p class="line lk">${first ? `Curtido por <button class="lnk" data-act="prof" data-uid="${esc(first.user)}">${esc(nm(first.user))}</button>${lk.length === 2 ? ' e outra pessoa' : lk.length > 2 ? ` e outras ${lk.length - 1} pessoas` : ''}` : 'Você curtiu'}</p>` : ''}
-  ${p.caption ? `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(p.author)}">${esc(nm(p.author))}</button> ${esc(p.caption)}</p>` : ''}
+  ${p.caption ? `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(p.author)}">${esc(nm(p.author))}</button> ${rich(p.caption, p.mentions)}</p>` : ''}
   ${tg ? `<button class="tagb" data-act="post" data-id="${esc(tg.id)}">${I.tag}${esc(tg.event.name)}</button>` : ''}
   ${cm.length > 2 ? `<button class="more" data-act="cmt" data-id="${esc(p.id)}">Ver todos os ${cm.length} comentários</button>` : ''}
-  ${cm.slice(-2).map(c => `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(c.author)}">${esc(nm(c.author))}</button> ${esc(c.text)}</p>`).join('')}
+  ${cm.slice(-2).map(c => `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(c.author)}">${esc(nm(c.author))}</button> ${rich(c.text, c.mentions)}</p>`).join('')}
   <span class="when">${ago(p.created)}</span>
 </article>`;
 }
@@ -463,9 +478,11 @@ function activity() {
     ...S.likes.filter(l => my.has(l.post) && l.user !== S.me).map(l => ({u: l.user, t: l.created || 0, txt: 'curtiu sua publicação.', p: l.post})),
     ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({u: c.author, t: c.created, txt: 'comentou: ' + c.text, p: c.post})),
     ...S.going.filter(g => my.has(g.post) && g.user !== S.me).map(g => ({u: g.user, t: g.created || 0, txt: 'confirmou presença em ' + ((P(g.post) || {}).event || {}).name + '.', p: g.post})),
-    ...S.follows.filter(f => f.to === S.me).map(f => ({u: f.from, t: f.created || 0, txt: 'começou a seguir você.', f: 1}))
+    ...S.follows.filter(f => f.to === S.me).map(f => ({u: f.from, t: f.created || 0, txt: 'começou a seguir você.', f: 1})),
+    ...S.posts.filter(p => p.author !== S.me && (p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'mencionou você numa publicação.', p: p.id})),
+    ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && S.posts.some(p => p.id === c.post)).map(c => ({u: c.author, t: c.created, txt: 'mencionou você: ' + c.text, p: c.post, c: 1}))
   ].sort((a, b) => b.t - a.t).slice(0, 80);
-  if (!it.length) return emptyBox('Nenhuma atividade ainda', 'Quando curtirem, comentarem ou seguirem você, aparece aqui.');
+  if (!it.length) return emptyBox('Nenhuma atividade ainda', 'Quando curtirem, comentarem, mencionarem ou seguirem você, aparece aqui.');
   return it.map(a => { const p = a.p && P(a.p), im = p && imgsOf(p)[0];
     return `<div class="act"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(a.u)}">${av(a.u, 44)}</button><p><b>${esc(nm(a.u))}</b> ${esc(a.txt)} <small>${ago(a.t)}</small></p>
     ${a.f ? followBtn(a.u) : p ? `<button class="th" data-act="post" data-id="${esc(p.id)}">${im ? `<img class="th" ${src(im)} alt="">` : ''}</button>` : ''}</div>`; }).join('');
@@ -524,7 +541,7 @@ const lmsg = (e, ok) => { const m = $('#lmsg'); if (m) m.textContent = ok || AUT
 function lfVals() { const f = $('#lf'); return f ? [f.elements.email.value.trim(), f.elements.pass.value] : ['', '']; }
 
 /* ---------- shell ---------- */
-const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.me).map(p => p.id)); return [...S.likes.filter(l => my.has(l.post) && l.user !== S.me), ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({created: c.created})), ...S.going.filter(g => my.has(g.post) && g.user !== S.me), ...S.follows.filter(f => f.to === S.me)].filter(x => (x.created || 0) > S.seen).length; };
+const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.me).map(p => p.id)); return [...S.likes.filter(l => my.has(l.post) && l.user !== S.me), ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({created: c.created})), ...S.going.filter(g => my.has(g.post) && g.user !== S.me), ...S.follows.filter(f => f.to === S.me), ...S.posts.filter(p => p.author !== S.me && (p.mentions || []).includes(S.me)), ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && !my.has(c.post))].filter(x => (x.created || 0) > S.seen).length; };
 function header() {
   const r = S.route;
   if (!S.me) return `<span class="logo">POEI<i>R</i>A</span>`;
@@ -555,6 +572,7 @@ function render() {
   window.scrollTo(0, y);
   if (S.cpost) renderC();
   loadImgs();
+  if (S.me) { const n = actCount(); if (n !== S.badge) { S.badge = n; try { if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => {}); else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {} } }
 }
 function go(route) { S.stack.push({...S.route, y: window.scrollY}); S.route = route; S.menu = null; S.editing = false; render(); window.scrollTo(0, 0); }
 function back() { const r = S.stack.pop(); if (!r) return; S.route = r; S.menu = null; render(); window.scrollTo(0, r.y || 0); }
@@ -567,8 +585,8 @@ function renderC() {
   const old = document.querySelector('.cedit input'), oldVal = old && S.editC === old.form.dataset.id ? old.value : null, hadFocus = old && document.activeElement === old;
   const p = S.posts.find(x => x.id === S.cpost); if (!p) { $('#csheet').hidden = true; S.cpost = null; return; }
   const cm = cmtsOf(p.id);
-  $('#clist').innerHTML = (p.caption ? `<div class="cm">${av(p.author, 32)}<p><b>${esc(nm(p.author))}</b> ${esc(p.caption)}<small>${ago(p.created)}</small></p></div>` : '') +
-    (cm.length ? cm.map(c => `<div class="cm">${av(c.author, 32)}<p><b>${esc(nm(c.author))}</b> ${esc(c.text)}<small>${ago(c.created)}${c.edited ? ' · editado' : ''}${c.author === S.me ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="editc" data-id="${esc(c.id)}">Editar</button>` : ''}${c.author === S.me || S.canEdit ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="delc" data-id="${esc(c.id)}">Apagar</button>` : ''}</small>
+  $('#clist').innerHTML = (p.caption ? `<div class="cm">${av(p.author, 32)}<p><b>${esc(nm(p.author))}</b> ${rich(p.caption, p.mentions)}<small>${ago(p.created)}</small></p></div>` : '') +
+    (cm.length ? cm.map(c => `<div class="cm">${av(c.author, 32)}<p><b>${esc(nm(c.author))}</b> ${rich(c.text, c.mentions)}<small>${ago(c.created)}${c.edited ? ' · editado' : ''}${c.author === S.me ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="editc" data-id="${esc(c.id)}">Editar</button>` : ''}${c.author === S.me || S.canEdit ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="delc" data-id="${esc(c.id)}">Apagar</button>` : ''}</small>
       ${S.editC === c.id ? `<form class="cform cedit" data-id="${esc(c.id)}" style="position:static"><input type="text" name="t" maxlength="500" value="${esc(c.text)}" autocomplete="off"><button class="btn sm">Salvar</button><button type="button" class="btn sm ghost" data-act="cancelc">Cancelar</button></form>` : ''}</p></div>`).join('') : '<p class="note" style="margin:0">Nenhum comentário ainda. Comece a conversa.</p>');
   $('#ccf').hidden = !S.canWrite;
   const ne = document.querySelector('.cedit input'); if (ne && oldVal !== null) { ne.value = oldVal; if (hadFocus) ne.focus(); }
@@ -639,13 +657,36 @@ $('#cf').addEventListener('submit', async e => {
     for (let k = 0; k < S.files.length; k++) { msg.textContent = `Enviando foto ${k + 1} de ${S.files.length}…`; const r = await S.assets.upload(await shrink(S.files[k])); imgs.push(r.id); }
     msg.textContent = 'Publicando…';
     const tagId = isE ? '' : $('#ctag').value, tp = tagId && S.posts.find(p => p.id === tagId);
-    const data = {author: S.me, created: Date.now(), kind: S.kind, caption: $('#ccap').value.trim(), imgs, tagId, tag: tp ? tp.event.name : ''};
+    const data = {author: S.me, created: Date.now(), kind: S.kind, caption: $('#ccap').value.trim(), mentions: findMentions($('#ccap').value), imgs, tagId, tag: tp ? tp.event.name : ''};
     if (ev) data.event = ev;
     await S.db.collection('posts').add(data);
     $('#sheet').hidden = true; S.feed = 'all'; tab('home'); toast('Publicado!');
   } catch (err) { console.error(err); msg.textContent = (err && DBERR(err.code)) || ('Não deu para publicar' + (err && (err.code || err.message) ? ' (' + (err.code || err.message) + ')' : '') + '. Tente de novo.'); }
   finally { S.busy = false; $('#cgo').disabled = false; }
 });
+
+/* ---------- autocompletar @ ---------- */
+const MB = {el: null, start: 0};
+function mentionQuery(el) { const v = el.value, c = el.selectionStart ?? v.length, before = v.slice(0, c), i = before.lastIndexOf('@'); if (i < 0 || (i > 0 && !/\s/.test(before[i - 1]))) return null; const q = before.slice(i + 1); if (q.length > 30 || /\n/.test(q) || /\s{2}/.test(q)) return null; return {i, q}; }
+function hideMB() { $('#mbox').hidden = true; MB.el = null; }
+function showMB(el) {
+  const m = mentionQuery(el); if (!m) return hideMB();
+  const q = m.q.toLowerCase(), list = mentionable().map(u => [u, prof(u).name]).filter(([, n]) => n.toLowerCase().split(/\s+/).some(w => w.startsWith(q)) || n.toLowerCase().startsWith(q)).sort((a, b) => (isFol(b[0]) - isFol(a[0])) || a[1].localeCompare(b[1], 'pt-BR')).slice(0, 6);
+  if (!list.length) return hideMB();
+  MB.el = el; MB.start = m.i;
+  const box = $('#mbox'); box.innerHTML = list.map(([u, n]) => `<button type="button" data-mention="${esc(u)}">${av(u, 34)}<span><b>${esc(n)}</b><small>${esc(sub2(u))}</small></span></button>`).join('');
+  const r = el.getBoundingClientRect(), vv = window.visualViewport, top = vv ? vv.offsetTop : 0;
+  box.style.top = ''; box.style.bottom = '';
+  if (r.top - top > 200) box.style.bottom = (window.innerHeight - r.top + 6) + 'px'; else box.style.top = (r.bottom + 6) + 'px';
+  box.hidden = false; loadImgs(box);
+}
+document.addEventListener('input', e => { const el = e.target; if (el.id === 'ccap' || (el.form && (el.form.id === 'ccf' || el.form.classList.contains('cedit')))) showMB(el); });
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-mention]');
+  if (b && MB.el) { e.preventDefault(); const el = MB.el, u = b.dataset.mention, n = prof(u).name, c = el.selectionStart ?? el.value.length;
+    el.value = el.value.slice(0, MB.start) + '@' + n + ' ' + el.value.slice(c); const pos = MB.start + n.length + 2; el.focus(); try { el.setSelectionRange(pos, pos); } catch (er) {} hideMB(); return; }
+  if (!e.target.closest('#mbox')) hideMB();
+}, true);
 
 /* ---------- writes ---------- */
 async function toggle(col, id, on, data) { const ref = S.db.doc(col + '/' + key(id)); try { if (on) await ref.delete(); else await ref.set(data); } catch (e) { toast('Não deu certo, tente de novo.'); } }
@@ -735,7 +776,7 @@ document.addEventListener('submit', async e => {
     if (!c || c.author !== S.me || !need()) return;
     if (!text) { toast('O comentário não pode ficar vazio. Use Apagar.'); return; }
     if (text === c.text) { S.editC = null; renderC(); return; }
-    try { await S.db.collection('comments').add({post: c.post, author: S.me, text, created: c.created, edited: true}); await S.db.doc('comments/' + id).delete(); S.editC = null; renderC(); toast('Comentário editado'); }
+    try { await S.db.collection('comments').add({post: c.post, author: S.me, text, mentions: findMentions(text), created: c.created, edited: true}); await S.db.doc('comments/' + id).delete(); S.editC = null; renderC(); toast('Comentário editado'); }
     catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível editar.'); }
     return; }
   if (f.classList.contains('lform')) { e.preventDefault(); const id = f.dataset.post, p = S.posts.find(x => x.id === id), link = fixUrl(f.elements.link.value);
@@ -747,7 +788,7 @@ document.addEventListener('submit', async e => {
   if (f.id === 'lf') { e.preventDefault(); const [em, pw] = lfVals(); signInWithEmailAndPassword(auth, em, pw).catch(lmsg); return; }
   if (f.id === 'ccf') {
     e.preventDefault(); const inp = f.elements.t, text = inp.value.trim(); if (!text || !need() || !S.cpost) return; inp.value = '';
-    try { await S.db.collection('comments').add({post: S.cpost, author: S.me, text, created: Date.now()}); } catch (er) { inp.value = text; toast('Comentário não enviado.'); }
+    try { await S.db.collection('comments').add({post: S.cpost, author: S.me, text, mentions: findMentions(text), created: Date.now()}); } catch (er) { inp.value = text; toast('Comentário não enviado.'); }
   } else if (f.id === 'pf') {
     e.preventDefault(); if (!need()) return; const v = n => f.elements[n].value.trim(), pr = prof(S.me);
     try { let avatar = pr.avatar || ''; const file = f.elements.avatar.files[0];
