@@ -654,9 +654,10 @@ async function delPost(id) {
   const pp = S.posts.find(x => x.id === id);
   try { await S.db.doc('posts/' + id).delete();
     if (pp) for (const im of imgsOf(pp)) if (String(im).startsWith('fs:')) { try { await S.db.doc('images/' + im.slice(3)).delete(); } catch (er) {} }
-    for (const c of ['likes', 'going', 'comments', 'saves', 'reports']) for (const d of S[c].filter(x => x.post === id)) await S.db.doc(c + '/' + d.id).delete();
     toast('Publicação removida'); if (S.route.t === 'post') back();
-  } catch (e) { toast('Não foi possível excluir.'); }
+  } catch (e) { toast((e && DBERR(e.code)) || 'Não foi possível excluir.'); return; }
+  // limpeza do que é de cada um; o que a regra não deixar apagar fica invisível (o post não existe mais)
+  for (const c of ['likes', 'going', 'comments', 'saves', 'reports']) for (const d of S[c].filter(x => x.post === id)) { try { await S.db.doc(c + '/' + d.id).delete(); } catch (er) {} }
 }
 
 document.addEventListener('click', async e => {
@@ -773,7 +774,7 @@ if (auth) {
     S.me = u.uid; S.authName = u.displayName || ''; S.email = u.email || ''; S.hasPass = (u.providerData || []).some(x => x.providerId === 'password'); S.canWrite = true; S.status = 'loading';
     try { S.canEdit = (await getDoc(doc(fs, 'admins/' + u.uid))).exists(); } catch (e) { S.canEdit = false; }
     const db = S.db;
-    unsubs.push(sub(db.collection('posts').orderBy('created', 'desc').limit(300), d => S.posts = d));
+    unsubs.push(sub(db.collection('posts').orderBy('created', 'desc').limit(300), d => { const seen = new Set(); S.posts = d.filter(x => !seen.has(x.id) && seen.add(x.id)); }));
     for (const c of ['likes', 'going', 'follows']) unsubs.push(sub(db.collection(c).limit(2000), d => S[c] = d));
     unsubs.push(sub(db.collection('saves').where('user', '==', u.uid).limit(1000), d => S.saves = d));
     unsubs.push(sub(db.collection('comments').orderBy('created', 'asc').limit(2000), d => S.comments = d));
@@ -785,7 +786,15 @@ if (auth) {
     render();
   });
 }
-if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  /* Sempre busca a versão nova: verifica ao abrir e ao voltar para o app; quando chega, recarrega uma vez. */
+  const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 render();
 }
 </script>
