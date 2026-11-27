@@ -211,6 +211,7 @@ import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signI
 import { getFirestore, collection, doc, query, orderBy, limit, where, onSnapshot, setDoc, addDoc, deleteDoc, getDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-storage.js';
 {
+const APP_VERSION = 'APPVERSION';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const CONFIG_OK = firebaseConfig && firebaseConfig.apiKey && !/COLE/.test(firebaseConfig.apiKey);
 const fbApp = CONFIG_OK ? initializeApp(firebaseConfig) : null;
@@ -238,12 +239,13 @@ async function decodeImg(file) {
 }
 async function smallDataUrl(file) {
   const b = await decodeImg(file); let max = 1280, q = 0.78, u = '';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 10; i++) {
     const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
     c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-    u = c.toDataURL('image/jpeg', q); if (u.length < 380000) return u; max *= 0.8; q -= 0.08;
+    u = c.toDataURL('image/jpeg', q); if (u.length < 380000) return u; max *= 0.8; q = Math.max(0.4, q - 0.06);
   }
-  return u;
+  if (u.length < 650000) return u;
+  throw {code: 'invalid-argument'};
 }
 const mkAssets = () => ({
   upload: async blob => {
@@ -462,7 +464,7 @@ function profile(uid) {
     <div class="two"><label>Equipe<input type="text" name="team" maxlength="40" value="${esc(pr.team)}"></label><label>Número<input type="text" name="number" maxlength="5" inputmode="numeric" value="${esc(pr.number)}"></label></div>
     <button class="btn">Salvar perfil</button>
     <button class="btn ghost" type="button" data-act="logout">Sair da conta</button>
-    <small style="color:var(--soft);overflow-wrap:anywhere">Seu código de usuário (para virar administrador): ${esc(S.me)}</small></form>`;
+    <small style="color:var(--soft);overflow-wrap:anywhere">Seu código de usuário (para virar administrador): ${esc(S.me)}<br>Versão do app: ${esc(APP_VERSION === 'APP' + 'VERSION' ? 'web' : APP_VERSION)}</small></form>`;
   out += `<div class="ptabs"><button data-act="ptab" data-f="grid" class="${tab === 'grid' ? 'on' : ''}" aria-label="Publicações">${I.grid}</button><button data-act="ptab" data-f="ev" class="${tab === 'ev' ? 'on' : ''}" aria-label="Provas e trilhas">${I.flag}</button>${own ? `<button data-act="ptab" data-f="saved" class="${tab === 'saved' ? 'on' : ''}" aria-label="Salvos">${I.save}</button>` : ''}</div>`;
   out += list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<p class="note">${tab === 'grid' ? 'Nenhuma publicação ainda.' : tab === 'ev' ? 'Nenhuma prova ou trilha ainda.' : 'Toque no marcador de um post para salvar aqui.'}</p>`;
   if (own && S.canEdit) {
@@ -482,7 +484,7 @@ function login() {
   <form id="lf" class="form" style="padding:0;text-align:left"><input type="email" name="email" placeholder="E-mail" autocomplete="email" required>
   <input type="password" name="pass" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
   <div class="two"><button class="btn">Entrar</button><button class="btn ghost" type="button" data-act="signup">Criar conta</button></div>
-  <button type="button" class="more" style="margin:0 auto" data-act="reset">Esqueci a senha</button><p class="msg" id="lmsg"></p></form></div>`;
+  <button type="button" class="more" style="margin:0 auto" data-act="reset">Esqueci a senha</button><small style="display:block;text-align:center;color:var(--soft)">${APP_VERSION === 'APP' + 'VERSION' ? '' : 'Versão ' + esc(APP_VERSION)}</small><p class="msg" id="lmsg"></p></form></div>`;
 }
 const DBERR = c => ({'permission-denied': 'O Firebase recusou a gravação: publique as regras do Firestore (aba Regras).', 'not-found': 'O banco Firestore ainda não foi criado no console do Firebase.', 'failed-precondition': 'O banco Firestore ainda não foi criado no console do Firebase.', 'unavailable': 'Sem conexão com o Firebase. Confira a internet.', 'invalid-argument': 'A foto ficou grande demais. Tente outra.', 'resource-exhausted': 'A cota gratuita do Firebase acabou por hoje.', 'unauthenticated': 'Sua sessão expirou. Saia e entre de novo.'})[String(c || '').replace('firestore/', '')];
 const AUTHERR = {'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/email-already-in-use': 'Este e-mail já tem conta. Toque em Entrar.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/invalid-email': 'E-mail inválido.', 'auth/missing-password': 'Digite a senha.', 'auth/too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.', 'auth/network-request-failed': 'Sem internet. Tente de novo.', 'auth/unauthorized-domain': 'Este endereço não está autorizado no Firebase (veja o LEIA-ME).', 'auth/operation-not-allowed': 'Este tipo de login não foi ativado no Firebase (veja o LEIA-ME).'};

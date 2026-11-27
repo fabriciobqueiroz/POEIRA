@@ -40,6 +40,7 @@ jobs:
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
           # número da versão cresce a cada build, para o Android aceitar a atualização
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i "s/'APPVERSION'/'1.0.${{ github.run_number }}'/" public/index.html
           npx cap sync android
 
       - name: Assinatura fixa (permite atualizar sem desinstalar)
