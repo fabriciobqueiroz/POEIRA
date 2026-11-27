@@ -7,8 +7,11 @@
 <meta name="theme-color" content="#3a2a1e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poeira">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +23,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fbf6ee,#120d09);--card:light-dark(#fffdf9,#1b140e);--ink:light-dark(#22170f,#f3e9da);--soft:light-dark(#7a6655,#b39f8b);--line:light-dark(#eadfce,#33271c);--clay:light-dark(#c2491d,#e5672f);--mud:light-dark(#3a2a1e,#2b2017);--sand:light-dark(#efe1ca,#3d2e20);--C:'Barlow Condensed','Arial Narrow',sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+html{-webkit-text-size-adjust:100%}body{-webkit-tap-highlight-color:transparent;margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--clay);outline-offset:2px}
 .top{position:sticky;top:0;z-index:6;background:var(--card);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 6px) 6px 6px 14px;display:flex;align-items:center;gap:4px;min-height:56px}
@@ -212,6 +215,7 @@ import { getFirestore, collection, doc, query, orderBy, limit, where, onSnapshot
 import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-storage.js';
 {
 const APP_VERSION = 'APPVERSION';
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const CONFIG_OK = firebaseConfig && firebaseConfig.apiKey && !/COLE/.test(firebaseConfig.apiKey);
 const fbApp = CONFIG_OK ? initializeApp(firebaseConfig) : null;
@@ -479,7 +483,7 @@ function profile(uid) {
 function setup() { return `<div class="empty">${hills}<h2>Falta configurar o Firebase</h2><p>Abra o arquivo <b>firebase-config.js</b> e cole a configuração do seu projeto Firebase. O passo a passo está no LEIA-ME.</p></div>`; }
 function login() {
   return `<div class="empty">${hills}<h2>Bem-vindo ao Poeira</h2><p>A rede social da turma do off road: fotos, provas e trilhas.</p>
-  ${NATIVE ? '<p style="margin:0 0 8px;color:var(--soft)">Entre com e-mail e senha</p>' : `<button class="btn" data-act="google" style="width:100%">Entrar com Google</button>
+  ${NATIVE || STANDALONE ? '<p style="margin:0 0 8px;color:var(--soft)">Entre com e-mail e senha</p>' : `<button class="btn" data-act="google" style="width:100%">Entrar com Google</button>
   <p style="margin:16px 0 8px;color:var(--soft)">ou com e-mail e senha</p>`}
   <form id="lf" class="form" style="padding:0;text-align:left"><input type="email" name="email" placeholder="E-mail" autocomplete="email" required>
   <input type="password" name="pass" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
