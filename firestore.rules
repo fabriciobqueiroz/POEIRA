@@ -1,0 +1,74 @@
+rules_version = '2';
+// Regras de segurança do Poeira. Só quem está logado lê; cada pessoa só cria e apaga o que é seu.
+// Administradores (documento em /admins/{uid}) podem remover publicações e comentários de qualquer um.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function admin() { return signed() && exists(/databases/$(database)/documents/admins/$(me())); }
+    function data() { return request.resource.data; }
+
+    match /admins/{uid} {
+      allow read: if signed() && uid == me();
+      allow write: if false; // crie pelo console do Firebase
+    }
+
+    match /profiles/{uid} {
+      allow read: if signed();
+      allow create, update: if signed() && uid == me() && data().uid == me()
+        && data().name is string && data().name.size() > 0 && data().name.size() <= 50;
+      allow delete: if admin();
+    }
+
+    match /posts/{id} {
+      allow read: if signed();
+      allow create: if signed() && data().author == me()
+        && data().kind in ['foto', 'prova', 'trilha']
+        && data().imgs is list && data().imgs.size() <= 5
+        && data().caption is string && data().caption.size() <= 1500;
+      allow update: if signed() && resource.data.author == me() && data().author == me();
+      allow delete: if signed() && (resource.data.author == me() || admin());
+    }
+
+    match /images/{id} {
+      allow read: if signed();
+      allow create: if signed() && data().owner == me() && data().data is string && data().data.size() < 700000;
+      allow delete: if signed() && (resource.data.owner == me() || admin());
+    }
+
+    match /comments/{id} {
+      allow read: if signed();
+      allow create: if signed() && data().author == me() && data().text is string && data().text.size() <= 500;
+      allow delete: if signed() && (resource.data.author == me() || admin());
+    }
+
+    match /likes/{id} {
+      allow read: if signed();
+      allow create: if signed() && data().user == me() && id == data().post + '__' + me();
+      allow delete: if signed() && (resource.data.user == me() || admin());
+    }
+
+    match /going/{id} {
+      allow read: if signed();
+      allow create: if signed() && data().user == me() && id == data().post + '__' + me();
+      allow delete: if signed() && (resource.data.user == me() || admin());
+    }
+
+    match /saves/{id} {
+      allow read: if signed() && resource.data.user == me();
+      allow create: if signed() && data().user == me() && id == data().post + '__' + me();
+      allow delete: if signed() && (resource.data.user == me() || admin());
+    }
+
+    match /follows/{id} {
+      allow read: if signed();
+      allow create: if signed() && data().from == me() && id == me() + '__' + data().to;
+      allow delete: if signed() && resource.data.from == me();
+    }
+
+    match /reports/{id} {
+      allow create: if signed() && data().by == me();
+      allow read, delete: if admin();
+    }
+  }
+}

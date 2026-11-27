@@ -1,0 +1,11 @@
+{
+  "appId": "com.poeira.offroad",
+  "appName": "Poeira",
+  "webDir": "public",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

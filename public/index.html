@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poeira — rede off road</title>
+<meta name="theme-color" content="#3a2a1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rugged, warm, social — the pit area where everyone shows their mud.
+   IDEA: an Instagram-style app dressed as a rally stage board: racing numerals, clay and mud.
+   PICTURE: the photos themselves, full width; event posters in mud and clay; dunes SVG in empty states.
+   COLOUR and TYPE: sand ground, clay accent, mud brown support; Barlow Condensed 800 + Barlow.
+   LAYOUT: phone shell — sticky top bar, stories row, single column ≤560px, five-tab bottom bar. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ee,#120d09);--card:light-dark(#fffdf9,#1b140e);--ink:light-dark(#22170f,#f3e9da);--soft:light-dark(#7a6655,#b39f8b);--line:light-dark(#eadfce,#33271c);--clay:light-dark(#c2491d,#e5672f);--mud:light-dark(#3a2a1e,#2b2017);--sand:light-dark(#efe1ca,#3d2e20);--C:'Barlow Condensed','Arial Narrow',sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+.top{position:sticky;top:0;z-index:6;background:var(--card);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 6px) 6px 6px 14px;display:flex;align-items:center;gap:4px;min-height:56px}
+.logo{font:italic 800 30px/1 var(--C);letter-spacing:.5px;flex:1}.logo i{color:var(--clay);font-style:inherit}
+.ttl{flex:1;font:800 22px/1 var(--C);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{border:0;background:none;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;font-weight:600;position:relative;padding:0 6px}
+.ib svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ib.on{color:var(--clay)}.ib.on svg{fill:currentColor}
+.dot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--clay);border:2px solid var(--card)}
+main{max-width:560px;margin:0 auto;padding:0 0 calc(80px + env(safe-area-inset-bottom))}
+.note{margin:12px 14px;padding:12px 14px;border-radius:12px;background:var(--sand);font-size:14px}
+.stories{display:flex;gap:14px;overflow-x:auto;padding:12px 14px 10px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.st{flex:none;border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;width:70px;font-size:12px}
+.st span:last-child{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ring{display:inline-grid;place-items:center;border-radius:50%;padding:3px;background:var(--line)}
+.ring.on{background:conic-gradient(from 200deg,#f2a64a,#c2491d,#7a2c12,#f2a64a)}
+.ring>*{border:2.5px solid var(--card)}
+.av{--s:40px;flex:none;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;font:800 calc(var(--s)*.46) var(--C);color:#fff;background:hsl(var(--h) 40% 38%);object-fit:cover}
+.addst{position:relative}.addst b{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--clay);color:#fff;display:grid;place-items:center;font-size:17px;line-height:1;border:2px solid var(--card)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sand);border-radius:12px;padding:4px;margin:10px 14px}
+.seg button{border:0;background:none;border-radius:9px;min-height:38px;font-weight:600}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px #0002}
+.post{background:var(--card);border-bottom:1px solid var(--line);position:relative;padding-bottom:6px}
+@media(min-width:561px){.post{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0}}
+.ph{display:flex;align-items:center;gap:10px;padding:8px 4px 8px 12px}
+.who{flex:1;border:0;background:none;padding:0;text-align:left;line-height:1.2}
+.who small{display:block;color:var(--soft);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;background:var(--clay);color:#fff;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:5px;vertical-align:2px}
+.menu{position:absolute;right:10px;top:50px;z-index:4;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;overflow:hidden;min-width:170px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 18px;min-height:44px}
+.menu .danger{color:var(--clay);font-weight:600}
+.media{position:relative;background:var(--sand);user-select:none;-webkit-user-select:none}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.car::-webkit-scrollbar,.stories::-webkit-scrollbar{display:none}
+.car img{flex:none;width:100%;aspect-ratio:4/5;object-fit:cover;scroll-snap-align:start;display:block}
+.cnt{position:absolute;top:10px;right:10px;background:#000a;color:#fff;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px}
+.dots{display:flex;justify-content:center;gap:4px;padding-top:8px;height:14px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--clay)}
+.cbtn{display:none}
+@media(hover:hover){.cbtn{display:grid;place-items:center;position:absolute;top:50%;translate:0 -50%;width:34px;height:34px;border-radius:50%;border:0;background:#fffd;color:#222;font-size:20px;line-height:1}.cbtn.l{left:8px}.cbtn.r{right:8px}}
+.poster{aspect-ratio:4/5;background:var(--mud);color:#f6ead8;display:grid;align-content:center;justify-items:start;gap:10px;padding:28px;background-image:radial-gradient(circle at 80% 20%,#c2491d55,transparent 50%),linear-gradient(160deg,#3a2a1e,#1d140d)}
+.poster .kind{font:700 13px Barlow,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--clay);color:#fff;padding:3px 10px;border-radius:6px}
+.poster h2{margin:0;font:800 clamp(38px,11vw,58px)/.95 var(--C);text-wrap:balance}
+.poster p{margin:0;color:#d9c4a8;font-size:16px}
+.poster .big{font:800 clamp(30px,9vw,44px)/1 var(--C);color:#ffb27a}
+.burst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;animation:bu .9s ease-out forwards}
+.burst svg{width:110px;height:110px;fill:#fff;filter:drop-shadow(0 4px 14px #0006)}
+@keyframes bu{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.evs{display:flex;gap:12px;align-items:center;padding:12px;background:var(--mud);color:#f6ead8}
+.evs .info{flex:1}.evs h3{margin:0;font:800 20px/1.05 var(--C)}.evs p{margin:2px 0 0;color:#d9c4a8;font-size:13px}
+.date{flex:none;width:54px;text-align:center;background:var(--clay);color:#fff;border-radius:9px;padding:5px 0;line-height:1}
+.date b{display:block;font:800 26px var(--C)}.date span{font:600 12.5px var(--C);text-transform:uppercase}
+.acts{display:flex;align-items:center;padding:2px 4px}.acts .sp{flex:1}
+.go{border:0;border-radius:99px;background:var(--clay);color:#fff;font-weight:700;padding:8px 16px;min-height:38px;white-space:nowrap}
+.go.on{background:var(--sand);color:var(--ink)}
+.line{margin:0;padding:0 14px 3px;overflow-wrap:anywhere}
+.lk{font-weight:600}
+.lnk{border:0;background:none;padding:0;font-weight:700}
+.more{border:0;background:none;color:var(--soft);padding:2px 14px;display:block;min-height:30px}
+.tagb{display:inline-flex;align-items:center;gap:5px;margin:2px 14px 4px;font-size:13px;font-weight:700;color:var(--clay);background:none;border:0;padding:0;min-height:28px}
+.tagb svg{width:14px;height:14px;fill:currentColor}
+.when{display:block;padding:2px 14px 6px;font-size:11.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.02em}
+.stack{display:inline-flex}.stack .av{--s:22px;border:2px solid var(--mud);margin-left:-7px}.stack .av:first-child{margin-left:0}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=time],input[type=number],input[type=search],select,textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+textarea{min-height:76px;resize:vertical}
+.btn{border:0;border-radius:10px;background:var(--clay);color:#fff;font-weight:700;padding:9px 18px;min-height:40px}
+.btn.ghost{background:var(--sand);color:var(--ink)}
+.btn.sm{min-height:34px;padding:6px 14px;font-size:14px}
+.empty{text-align:center;padding:0 24px 30px}.empty h2{font:800 28px/1.05 var(--C);margin:12px 0 6px}.empty p{color:var(--soft);margin:0 0 16px}
+.hero{display:block;width:100%;height:auto;max-height:210px}
+h2.sec{font:800 24px/1.1 var(--C);margin:18px 14px 10px}
+.sugs{display:flex;gap:10px;overflow-x:auto;padding:0 14px 14px;scrollbar-width:none}
+.sug{flex:none;width:150px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px;display:grid;justify-items:center;gap:6px;text-align:center}
+.sug .who{text-align:center}.sug small{color:var(--soft);font-size:12.5px;min-height:1.2em}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.tile{position:relative;border:0;padding:0;background:var(--sand);aspect-ratio:1;overflow:hidden;display:block;width:100%}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .mi{position:absolute;top:6px;right:6px;width:18px;height:18px;fill:#fff;filter:drop-shadow(0 1px 2px #0008)}
+.etile{width:100%;height:100%;display:grid;align-content:center;justify-items:center;background:var(--mud);color:#f6ead8;padding:6px;text-align:center;gap:2px}
+.etile b{font:800 26px/1 var(--C);color:#ffb27a}.etile span{font:800 14px/1.05 var(--C);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.srch{padding:10px 14px 4px}
+.row{display:flex;align-items:center;gap:12px;padding:8px 14px;width:100%;border:0;background:none;text-align:left}
+.row .who small{white-space:normal}
+.ecard{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 14px 10px}
+.ecard .info{flex:1;border:0;background:none;padding:0;text-align:left}
+.ecard h3{margin:0;font:800 20px/1.1 var(--C)}.ecard p{margin:2px 0 0;color:var(--soft);font-size:13.5px}
+.ecard .stack .av{border-color:var(--card)}
+.ecard.past{opacity:.6}
+.full{color:var(--clay);font-weight:700}
+.prof{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:16px 14px 8px}
+.cnts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.cnts b{display:block;font:800 22px/1.1 var(--C)}.cnts span{font-size:13px;color:var(--soft)}
+.bio{padding:0 14px 10px}.bio h2{margin:0;font:700 16px Barlow,system-ui,sans-serif}.bio p{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere}.bio .m{color:var(--soft);font-size:14px}
+.pbtns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:0 14px 12px}
+.ptabs{display:flex;border-top:1px solid var(--line)}
+.ptabs button{flex:1;border:0;background:none;min-height:46px;border-top:2px solid transparent;margin-top:-1px;color:var(--soft)}
+.ptabs button.on{border-color:var(--ink);color:var(--ink)}
+.ptabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.form{display:grid;gap:10px;padding:4px 14px 16px}
+.form label{font-size:13.5px;font-weight:700;display:grid;gap:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.avup{display:flex;align-items:center;gap:12px;position:relative}.avup input{position:absolute;inset:0;opacity:0;cursor:pointer}.avup .t{color:var(--clay);font-weight:700}
+.act{display:flex;align-items:center;gap:12px;padding:8px 14px}
+.act p{flex:1;margin:0;font-size:14.5px;overflow-wrap:anywhere}.act small{color:var(--soft)}
+.act .th{width:46px;height:46px;flex:none;border-radius:6px;object-fit:cover;background:var(--sand);border:0;padding:0}
+.rep{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 14px 8px;font-size:14px}
+.rep div{display:flex;gap:8px;margin-top:8px}
+nav{position:fixed;inset:auto 0 0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav button{border:0;background:none;display:grid;place-items:center;color:var(--ink);min-width:56px;min-height:48px;opacity:.55}
+nav button.on{opacity:1}
+nav svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button.on svg{stroke-width:2.6}
+nav .plus{opacity:1}nav .plus svg{background:var(--clay);color:#fff;border-radius:9px;padding:3px;width:32px;height:32px}
+nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1px}
+.sheet{position:fixed;inset:0;z-index:9;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sbox{background:var(--card);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);justify-self:center}
+.sbox h2{margin:0;font:800 24px var(--C);text-align:center}
+.kseg{margin:0}
+.pick{display:grid;place-items:center;border:2px dashed var(--line);border-radius:14px;min-height:110px;position:relative;color:var(--soft);font-weight:700;text-align:center;padding:10px}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.thumbs{display:flex;gap:6px;overflow-x:auto}.thumbs img{width:76px;height:95px;object-fit:cover;border-radius:8px;flex:none}
+.pf{display:none;gap:10px}.isev .pf{display:grid}.tf{display:none}.istrilha .tf{display:block}
+.msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
+.clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
+.cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
+.cform{display:flex;gap:8px;position:sticky;bottom:0;background:var(--card);padding-top:6px}
+.story{position:fixed;inset:0;z-index:12;background:#000;color:#fff;display:flex;justify-content:center}
+.story[hidden]{display:none}
+.sw{position:relative;width:100%;max-width:520px;height:100%;display:flex;flex-direction:column}
+.bars{display:flex;gap:4px;padding:calc(env(safe-area-inset-top) + 10px) 10px 0}
+.bars i{flex:1;height:3px;border-radius:3px;background:#fff5;overflow:hidden}.bars i b{display:block;height:100%;background:#fff;width:0}
+.bars i.done b{width:100%}.bars i.now b{animation:pg 5s linear forwards}
+@keyframes pg{to{width:100%}}
+.shd{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 12px}.shd .who small{color:#ddd}
+.simg{flex:1;min-height:0;display:grid;place-items:center;position:relative}
+.simg img{max-width:100%;max-height:100%;object-fit:contain}
+.simg .tap{position:absolute;top:0;bottom:0;width:40%;border:0;background:none}.tap.l{left:0}.tap.r{right:0;width:60%}
+.scap{padding:12px 16px calc(18px + env(safe-area-inset-bottom));font-size:15px;background:linear-gradient(transparent,#000)}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;z-index:20;transition:opacity .3s;max-width:90vw;text-align:center}
+.toast[hidden]{display:block;opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.burst{animation-duration:.01s}.bars i.now b{animation:none;width:100%}}
+</style>
+</head>
+<body>
+<header class="top" id="top"></header>
+<main id="main"><p class="note">Carregando…</p></main>
+<nav id="nav"></nav>
+
+<div class="sheet" id="sheet" hidden><form class="sbox" id="cf">
+  <div class="grab"></div><h2>Nova publicação</h2>
+  <div class="seg kseg"><button type="button" data-act="kind" data-k="foto" class="on">Foto</button><button type="button" data-act="kind" data-k="prova">Prova</button><button type="button" data-act="kind" data-k="trilha">Trilha</button></div>
+  <label class="pick"><input type="file" accept="image/*" multiple id="cfile"><span id="cpick">Escolher fotos (até 5)</span></label>
+  <div class="thumbs" id="cthumbs"></div>
+  <div class="pf">
+    <input type="text" id="cname" placeholder="Nome" maxlength="80">
+    <div class="two"><input type="date" id="cdate" aria-label="Data"><input type="time" id="ctime" aria-label="Horário"></div>
+    <input type="text" id="cplace" placeholder="Cidade / ponto de encontro" maxlength="80">
+    <div class="two"><input type="number" id="ckm" placeholder="Km" min="0" inputmode="numeric">
+      <select id="clevel" aria-label="Nível"><option>Iniciante</option><option selected>Intermediário</option><option>Avançado</option><option>Extremo</option></select></div>
+    <div class="tf"><input type="number" id="cvagas" placeholder="Vagas (deixe vazio se não tiver limite)" min="0" inputmode="numeric"></div>
+  </div>
+  <textarea id="ccap" placeholder="Escreva uma legenda…" maxlength="1500"></textarea>
+  <select id="ctag" aria-label="Marcar evento"></select>
+  <div class="two"><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn" id="cgo">Publicar</button></div>
+  <p class="msg" id="cmsg"></p>
+</form></div>
+
+<div class="sheet" id="csheet" hidden><div class="sbox">
+  <div class="grab"></div><h2>Comentários</h2>
+  <div class="clist" id="clist"></div>
+  <form class="cform" id="ccf"><input type="text" name="t" placeholder="Adicione um comentário…" maxlength="500" autocomplete="off"><button class="btn">Publicar</button></form>
+</div></div>
+
+<div class="story" id="story" hidden><div class="sw">
+  <div class="bars" id="sbars"></div>
+  <div class="shd" id="shd"></div>
+  <div class="simg"><img id="simg" alt=""><button class="tap l" data-act="sprev" aria-label="Anterior"></button><button class="tap r" data-act="snext" aria-label="Próxima"></button></div>
+  <div class="scap" id="scap"></div>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+import { firebaseConfig, USE_STORAGE } from './firebase-config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import { getFirestore, collection, doc, query, orderBy, limit, where, onSnapshot, setDoc, addDoc, deleteDoc, getDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
+import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-storage.js';
+{
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const CONFIG_OK = firebaseConfig && firebaseConfig.apiKey && !/COLE/.test(firebaseConfig.apiKey);
+const fbApp = CONFIG_OK ? initializeApp(firebaseConfig) : null;
+const auth = fbApp ? getAuth(fbApp) : null, fs = fbApp ? getFirestore(fbApp) : null;
+let stor = null; try { if (fbApp && USE_STORAGE && firebaseConfig.storageBucket) stor = getStorage(fbApp); } catch (e) { stor = null; }
+/* Small adapter so the app code talks to Firestore with the same calls it used in the prototype. */
+const wrapSnap = s => ({docs: s.docs.map(d => ({id: d.id, exists: true, data: () => d.data()})), metadata: s.metadata});
+function qry(path, cons) {
+  return {
+    orderBy: (f, d) => qry(path, [...cons, orderBy(f, d || 'asc')]),
+    limit: n => qry(path, [...cons, limit(n)]),
+    where: (f, op, v) => qry(path, [...cons, where(f, op, v)]),
+    add: d => addDoc(collection(fs, path), d),
+    onSnapshot: (next, err) => onSnapshot(query(collection(fs, path), ...cons), s => next(wrapSnap(s)), err)
+  };
+}
+const mkDb = () => ({
+  collection: p => qry(p, []),
+  doc: p => { const r = doc(fs, p); return {set: d => setDoc(r, d), update: d => updateDoc(r, d), delete: () => deleteDoc(r), get: async () => { const x = await getDoc(r); return {exists: x.exists(), data: () => x.data()}; }}; }
+});
+async function smallDataUrl(file) {
+  const b = await createImageBitmap(file); let max = 1280, q = 0.78, u = '';
+  for (let i = 0; i < 6; i++) {
+    const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
+    c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    u = c.toDataURL('image/jpeg', q); if (u.length < 380000) return u; max *= 0.8; q -= 0.08;
+  }
+  return u;
+}
+const mkAssets = () => ({
+  upload: async blob => {
+    const me = auth.currentUser.uid;
+    if (stor) { const r = sref(stor, `u/${me}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`); await uploadBytes(r, blob, {contentType: 'image/jpeg'}); return {id: await getDownloadURL(r)}; }
+    const data = await smallDataUrl(blob), d = await addDoc(collection(fs, 'images'), {data, owner: me, created: Date.now()});
+    return {id: 'fs:' + d.id};
+  }
+});
+/* Images: Storage URLs load directly; images kept in Firestore ("fs:<id>") load lazily after render. */
+const IMGC = {}, IMGP = {}, PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const src = id => { id = String(id || ''); if (id.startsWith('fs:')) return IMGC[id] ? `src="${IMGC[id]}"` : `src="${PX}" data-fs="${id.replace(/[^A-Za-z0-9:_-]/g, '')}"`; return `src="${/^https:\/\//.test(id) ? id.replace(/"/g, '%22') : PX}"`; };
+function getImg(id) { if (IMGC[id]) return Promise.resolve(IMGC[id]); if (!IMGP[id]) IMGP[id] = getDoc(doc(fs, 'images/' + id.slice(3))).then(x => { const d = x.exists() && x.data().data; IMGC[id] = typeof d === 'string' && d.startsWith('data:image/') ? d : PX; return IMGC[id]; }).catch(() => PX); return IMGP[id]; }
+function loadImgs(root = document) { root.querySelectorAll('img[data-fs]').forEach(el => { const id = el.dataset.fs; getImg(id).then(u => { el.src = u; el.removeAttribute('data-fs'); }); }); }
+function setImg(el, id) { id = String(id || ''); if (id.startsWith('fs:')) { el.src = IMGC[id] || PX; getImg(id).then(u => el.src = u); } else el.src = /^https:\/\//.test(id) ? id : PX; }
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = s => String(s).replace(/[^A-Za-z0-9_\-.~:@]/g, c => '+' + c.charCodeAt(0).toString(16));
+const blob = id => '/_blob/' + encodeURIComponent(id);
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const ic = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+const I = {
+  home: ic('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+  search: ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
+  plus: ic('<path d="M12 6v12M6 12h12"/>'),
+  flag: ic('<path d="M5 21V4m0 0h12l-2.5 4L17 12H5"/>'),
+  heart: ic('<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>'),
+  chat: ic('<path d="M20 12a8 8 0 0 1-11.8 7L4 20l1-4.2A8 8 0 1 1 20 12z"/>'),
+  save: ic('<path d="M6 3h12v18l-6-4.5L6 21z"/>'),
+  dots: ic('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'),
+  back: ic('<path d="M15 5l-7 7 7 7"/>'),
+  x: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+  grid: ic('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>'),
+  tag: '<svg viewBox="0 0 16 16"><path d="M3 15V2h9l-1.5 3L12 8H4.5v7z"/></svg>',
+  multi: '<svg class="mi" viewBox="0 0 24 24"><path d="M7 3h12a2 2 0 0 1 2 2v12h-2V5H7z"/><rect x="3" y="7" width="14" height="14" rx="2"/></svg>'
+};
+const HEARTFILL = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.6-9.6A5.4 5.4 0 0 1 12 6.6a5.4 5.4 0 0 1 9.6 4.8C19.5 16.3 12 21 12 21z"/></svg>';
+const hills = `<svg class="hero" viewBox="0 0 400 200" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2a86b"/><stop offset="1" stop-color="#f6dcb8"/></linearGradient></defs>
+<rect width="400" height="200" fill="url(#sk)"/><circle cx="300" cy="70" r="30" fill="#fff3dc"/>
+<path d="M0 120 L70 70 L120 105 L190 50 L260 110 L320 80 L400 120 V200 H0z" fill="#8a5a3c"/>
+<path d="M0 150 Q100 110 200 140 T400 135 V200 H0z" fill="#c2491d"/><path d="M0 175 Q120 150 220 172 T400 165 V200 H0z" fill="#3a2a1e"/>
+<path d="M150 200 Q190 170 230 160 Q260 152 300 140" stroke="#f6dcb8" stroke-width="5" fill="none" stroke-dasharray="10 9" stroke-linecap="round"/>
+<g transform="translate(222 140)"><rect x="0" y="6" width="44" height="14" rx="3" fill="#22170f"/><rect x="10" y="-3" width="22" height="11" rx="2" fill="#22170f"/><circle cx="10" cy="21" r="6" fill="#22170f" stroke="#f6dcb8" stroke-width="2"/><circle cx="35" cy="21" r="6" fill="#22170f" stroke="#f6dcb8" stroke-width="2"/></g>
+<g fill="#e8d6ba" opacity=".7"><circle cx="208" cy="160" r="6"/><circle cx="196" cy="156" r="8"/><circle cx="182" cy="160" r="5"/></g></svg>`;
+
+const S = {posts:[], likes:[], going:[], comments:[], follows:[], saves:[], profiles:{}, reports:[], names:{},
+  me:null, myName:'', route:{t:'home'}, stack:[], feed:'all', ex:'tudo', q:'', evTab:'prova', ptab:'grid', editing:false,
+  menu:null, burst:null, tap:null, cpost:null, canEdit:false, canWrite:true, db:null, assets:null, user:null, status:'loading',
+  kind:'foto', files:[], busy:false, seen:0};
+try { S.seen = Number(localStorage.getItem('poeira-seen')) || 0; } catch (e) {}
+
+/* ---------- helpers ---------- */
+const hue = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const prof = id => S.profiles[id] || {};
+const nm = id => prof(id).name || (id === S.me && S.authName) || 'Piloto';
+const av = (id, s = 40) => { const p = prof(id); return p.avatar ? `<img class="av" style="--s:${s}px" ${src(p.avatar)} alt="">` : `<span class="av" style="--s:${s}px;--h:${hue(id)}">${esc(nm(id).charAt(0).toUpperCase())}</span>`; };
+const ago = t => { const m = Math.floor((Date.now() - t) / 60000); if (m < 1) return 'agora'; if (m < 60) return m + ' min'; const h = Math.floor(m / 60); if (h < 24) return h + ' h'; const d = Math.floor(h / 24); return d < 7 ? d + ' d' : new Date(t).toLocaleDateString('pt-BR', {day: 'numeric', month: 'short'}); };
+const pdate = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? null : x; };
+const dateBox = d => { const x = pdate(d); return `<div class="date"><b>${x ? x.getDate() : '?'}</b><span>${x ? MES[x.getMonth()] : ''}</span></div>`; };
+const fdate = d => { const x = pdate(d); return x ? x.toLocaleDateString('pt-BR', {weekday: 'short', day: 'numeric', month: 'short'}) : ''; };
+const imgsOf = p => Array.isArray(p.imgs) && p.imgs.length ? p.imgs : (p.img ? [p.img] : []);
+const isEv = p => (p.kind === 'prova' || p.kind === 'trilha') && p.event;
+const kindL = k => k === 'trilha' ? 'Trilha' : 'Prova';
+const likesOf = id => S.likes.filter(l => l.post === id);
+const liked = id => S.likes.some(l => l.post === id && l.user === S.me);
+const goingOf = id => S.going.filter(l => l.post === id);
+const isGoing = id => S.going.some(l => l.post === id && l.user === S.me);
+const cmtsOf = id => S.comments.filter(c => c.post === id);
+const saved = id => S.saves.some(s => s.post === id && s.user === S.me);
+const followers = id => S.follows.filter(f => f.to === id);
+const following = id => S.follows.filter(f => f.from === id);
+const isFol = id => S.follows.some(f => f.from === S.me && f.to === id);
+const evOfTag = p => p.tagId ? S.posts.find(x => x.id === p.tagId) : (p.tag ? S.posts.find(x => isEv(x) && x.event.name === p.tag) : null);
+const people = () => { const s = new Set(Object.keys(S.profiles)); S.posts.forEach(p => s.add(p.author)); s.delete(S.me); s.delete(undefined); return [...s]; };
+const sub2 = id => { const p = prof(id); return [p.role === 'organizador' ? 'Organizador' : '', p.vehicle, p.team].filter(Boolean).join(' · '); };
+const vagasTxt = (n, v) => n > v ? `${v}/${v} vagas · ${n - v} na espera` : `${n}/${v} vagas`;
+const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); };
+const need = () => { if (!S.db || !S.me) { toast('Entre na sua conta para interagir.'); return false; } return true; };
+const recent = () => { const lim = Date.now() - 48 * 3600e3, m = new Map(); S.posts.filter(p => p.created > lim && imgsOf(p).length).forEach(p => { if (!m.has(p.author)) m.set(p.author, []); m.get(p.author).push(p); }); return m; };
+
+function askNames() {
+  return;
+  const ids = new Set([...people(), ...S.comments.map(c => c.author), ...S.likes.map(l => l.user), ...S.going.map(l => l.user), ...S.follows.flatMap(f => [f.from, f.to]), ...S.reports.map(r => r.by)]);
+  const miss = [...ids].filter(i => i && i !== S.me && !(i in S.names));
+  if (!miss.length) return;
+  miss.forEach(i => S.names[i] = '');
+  S.user.profiles(miss).then(ps => { miss.forEach(i => S.names[i] = (ps && ps[i] && ps[i].name) || ''); render(); }).catch(() => {});
+}
+
+/* ---------- post card ---------- */
+function media(p) {
+  const imgs = imgsOf(p), ev = isEv(p) ? p.event : null;
+  const b = S.burst && S.burst.id === p.id && Date.now() - S.burst.t < 900 ? `<div class="burst" style="animation-delay:-${Date.now() - S.burst.t}ms">${HEARTFILL}</div>` : '';
+  if (imgs.length) return `<div class="media" data-dbl="${esc(p.id)}"><div class="car" data-id="${esc(p.id)}">${imgs.map(i => `<img ${src(i)} alt="" loading="lazy" draggable="false">`).join('')}</div>
+    ${imgs.length > 1 ? `<span class="cnt">1/${imgs.length}</span><button class="cbtn l" data-act="cprev" aria-label="Anterior">‹</button><button class="cbtn r" data-act="cnext" aria-label="Próxima">›</button>` : ''}${b}</div>
+    ${imgs.length > 1 ? `<div class="dots">${imgs.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`;
+  if (ev) { const x = pdate(ev.date); return `<div class="media" data-dbl="${esc(p.id)}"><div class="poster"><span class="kind">${kindL(p.kind)}</span><span class="big">${x ? x.getDate() + ' ' + MES[x.getMonth()].toUpperCase() : ''}${ev.time ? ' · ' + esc(ev.time) : ''}</span><h2>${esc(ev.name)}</h2><p>${[ev.place, ev.km ? ev.km + ' km' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p></div>${b}</div>`; }
+  return '';
+}
+function evStrip(p) {
+  const ev = p.event, g = goingOf(p.id), on = isGoing(p.id), full = ev.vagas > 0 && g.length >= ev.vagas && !on;
+  const lbl = on ? (p.kind === 'trilha' ? 'Vou ✓' : 'Eu vou ✓') : full ? 'Lista de espera' : (p.kind === 'trilha' ? 'Quero ir' : 'Eu vou');
+  return `<div class="evs">${dateBox(ev.date)}<div class="info"><h3>${esc(ev.name)}</h3><p>${[fdate(ev.date) + (ev.time ? ' · ' + ev.time : ''), ev.place].filter(Boolean).map(esc).join(' · ')}</p>
+  <p>${g.length ? `<span class="stack">${g.slice(0, 3).map(x => av(x.user, 22)).join('')}</span> ` : ''}${ev.vagas > 0 ? vagasTxt(g.length, ev.vagas) : `${g.length} ${g.length === 1 ? 'confirmado' : 'confirmados'}`}</p></div>
+  <button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${lbl}</button></div>`;
+}
+function postCard(p) {
+  const lk = likesOf(p.id), cm = cmtsOf(p.id), ev = isEv(p), tg = !ev && evOfTag(p), pr = prof(p.author);
+  const canDel = p.author === S.me || S.canEdit, rs = recent().has(p.author);
+  const subl = ev ? kindL(p.kind) + (p.event.place ? ' · ' + p.event.place : '') : tg ? tg.event.name : sub2(p.author);
+  const others = lk.filter(l => l.user !== S.me), first = others.find(l => isFol(l.user)) || others[0];
+  return `<article class="post" id="p-${esc(p.id)}">
+  <header class="ph"><button class="ring${rs ? ' on' : ''}" style="border:0" data-act="${rs ? 'story' : 'prof'}" data-uid="${esc(p.author)}">${av(p.author, 34)}</button>
+    <button class="who" data-act="prof" data-uid="${esc(p.author)}"><b>${esc(nm(p.author))}</b>${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}<small>${esc(subl)}</small></button>
+    ${p.author !== S.me && S.me && !isFol(p.author) ? `<button class="btn sm ghost" data-act="follow" data-uid="${esc(p.author)}">Seguir</button>` : ''}
+    <button class="ib" data-act="menu" data-id="${esc(p.id)}" aria-label="Opções">${I.dots}</button></header>
+  ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
+  ${media(p)}
+  ${ev ? evStrip(p) : ''}
+  <div class="acts"><button class="ib${liked(p.id) ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}" aria-label="Curtir">${I.heart}</button>
+    <button class="ib" data-act="cmt" data-id="${esc(p.id)}" aria-label="Comentar">${I.chat}</button><span class="sp"></span>
+    <button class="ib${saved(p.id) ? ' on' : ''}" data-act="save" data-id="${esc(p.id)}" aria-label="Salvar">${I.save}</button></div>
+  ${lk.length ? `<p class="line lk">${first ? `Curtido por <button class="lnk" data-act="prof" data-uid="${esc(first.user)}">${esc(nm(first.user))}</button>${lk.length === 2 ? ' e outra pessoa' : lk.length > 2 ? ` e outras ${lk.length - 1} pessoas` : ''}` : 'Você curtiu'}</p>` : ''}
+  ${p.caption ? `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(p.author)}">${esc(nm(p.author))}</button> ${esc(p.caption)}</p>` : ''}
+  ${tg ? `<button class="tagb" data-act="post" data-id="${esc(tg.id)}">${I.tag}${esc(tg.event.name)}</button>` : ''}
+  ${cm.length > 2 ? `<button class="more" data-act="cmt" data-id="${esc(p.id)}">Ver todos os ${cm.length} comentários</button>` : ''}
+  ${cm.slice(-2).map(c => `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(c.author)}">${esc(nm(c.author))}</button> ${esc(c.text)}</p>`).join('')}
+  <span class="when">${ago(p.created)}</span>
+</article>`;
+}
+
+function tile(p) {
+  const im = imgsOf(p);
+  const inner = im.length ? `<img ${src(im[0])} alt="" loading="lazy">${im.length > 1 ? I.multi : ''}` :
+    isEv(p) ? `<div class="etile"><b>${(pdate(p.event.date) || {getDate: () => '?'}).getDate()}</b><span>${esc(p.event.name)}</span></div>` : `<div class="etile"><span>${esc((p.caption || '').slice(0, 40))}</span></div>`;
+  return `<button class="tile" data-act="post" data-id="${esc(p.id)}">${inner}</button>`;
+}
+const followBtn = (uid, cls = 'btn sm') => uid === S.me || !S.me ? '' : isFol(uid) ? `<button class="${cls} ghost" data-act="follow" data-uid="${esc(uid)}">Seguindo</button>` : `<button class="${cls}" data-act="follow" data-uid="${esc(uid)}">Seguir</button>`;
+const sugCards = () => { const ps = people().filter(u => !isFol(u)); return ps.length ? `<div class="sugs">${ps.slice(0, 12).map(u => `<div class="sug"><button class="ib" style="border:0;padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 64)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b></button><small>${esc(sub2(u))}</small>${followBtn(u)}</div>`).join('')}</div>` : ''; };
+const emptyBox = (h, p, btn) => `<div class="empty">${hills}<h2>${h}</h2><p>${p}</p>${btn && S.canWrite ? `<button class="btn" data-act="new">${btn}</button>` : ''}</div>`;
+const notes = () => (S.status === 'denied' ? '<p class="note">O banco de dados recusou a leitura. Confira se as regras do Firestore foram publicadas (veja o LEIA-ME).</p>' : '') +
+  (S.status === 'slow' ? '<p class="note">Não consegui falar com o servidor ainda. Os posts podem estar desatualizados.</p>' : '') +
+  '';
+
+/* ---------- views ---------- */
+function home() {
+  const rc = recent(), mineR = rc.has(S.me), others = [...rc.keys()].filter(u => u !== S.me);
+  others.sort((a, b) => (isFol(b) - isFol(a)) || (rc.get(b)[0].created - rc.get(a)[0].created));
+  const st = `<div class="stories">${S.me ? `<button class="st" data-act="${mineR ? 'story' : 'new'}" data-uid="${esc(S.me)}"><span class="ring${mineR ? ' on' : ''} addst">${av(S.me, 62)}${mineR ? '' : '<b>+</b>'}</span><span>Seu story</span></button>` : ''}
+    ${others.map(u => `<button class="st" data-act="story" data-uid="${esc(u)}"><span class="ring on">${av(u, 62)}</span><span>${esc(nm(u).split(' ')[0])}</span></button>`).join('')}</div>`;
+  const fol = new Set(following(S.me).map(f => f.to)); fol.add(S.me);
+  const list = S.feed === 'fol' ? S.posts.filter(p => fol.has(p.author)) : S.posts;
+  return st + notes() + `<div class="seg"><button data-act="feed" data-f="all" class="${S.feed === 'all' ? 'on' : ''}">Para você</button><button data-act="feed" data-f="fol" class="${S.feed === 'fol' ? 'on' : ''}">Seguindo</button></div>` +
+    (S.feed === 'fol' && fol.size < 2 ? `<h2 class="sec">Sugestões para seguir</h2>${sugCards() || '<p class="note">Ainda não há outras pessoas por aqui.</p>'}` : '') +
+    (list.length ? list.map(postCard).join('') : S.feed === 'fol' && fol.size < 2 ? '' : emptyBox(S.posts.length ? 'Nada por aqui ainda' : 'A trilha está vazia', S.posts.length ? 'Siga pilotos e organizadores para ver os posts deles aqui.' : 'Seja o primeiro a postar uma foto, uma prova ou uma trilha.', 'Fazer a primeira publicação'));
+}
+function explore() {
+  const q = S.q.trim().toLowerCase();
+  let out = `<form class="srch" id="sf"><input type="search" name="q" placeholder="Buscar pilotos, provas, trilhas, cidades" autocomplete="off"></form>`;
+  if (q) {
+    const ps = people().concat(S.me ? [S.me] : []).filter(u => [nm(u), prof(u).team, prof(u).vehicle].join(' ').toLowerCase().includes(q));
+    const es = S.posts.filter(p => isEv(p) && [p.event.name, p.event.place].join(' ').toLowerCase().includes(q));
+    out += (ps.length ? ps.map(u => `<div class="row"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 44)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b><small>${esc(sub2(u))} · ${followers(u).length} seguidores</small></button>${followBtn(u)}</div>`).join('') : '') +
+      (es.length ? es.map(p => `<button class="row" data-act="post" data-id="${esc(p.id)}">${dateBox(p.event.date)}<span class="who"><b>${esc(p.event.name)}</b><small>${kindL(p.kind)} · ${esc(p.event.place || '')}</small></span></button>`).join('') : '') +
+      (!ps.length && !es.length ? '<p class="note">Nada encontrado.</p>' : '');
+    return out;
+  }
+  const list = S.ex === 'tudo' ? S.posts : S.ex === 'fotos' ? S.posts.filter(p => !isEv(p)) : S.posts.filter(p => p.kind === S.ex || (!isEv(p) && evOfTag(p) && evOfTag(p).kind === S.ex));
+  out += `<div class="seg"><button data-act="ex" data-f="tudo" class="${S.ex === 'tudo' ? 'on' : ''}">Tudo</button><button data-act="ex" data-f="fotos" class="${S.ex === 'fotos' ? 'on' : ''}">Fotos</button><button data-act="ex" data-f="prova" class="${S.ex === 'prova' ? 'on' : ''}">Provas</button><button data-act="ex" data-f="trilha" class="${S.ex === 'trilha' ? 'on' : ''}">Trilhas</button></div>`;
+  const sg = sugCards(); if (sg) out += `<h2 class="sec">Pilotos e organizadores</h2>${sg}`;
+  return out + (list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : '<p class="note">Nenhuma publicação aqui ainda.</p>');
+}
+function events() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const ev = S.posts.filter(p => p.kind === S.evTab && p.event).sort((a, b) => String(a.event.date + a.event.time).localeCompare(String(b.event.date + b.event.time)));
+  const up = ev.filter(p => (pdate(p.event.date) || today) >= today), past = ev.filter(p => !up.includes(p)).reverse();
+  const card = (p, cls) => { const g = goingOf(p.id), on = isGoing(p.id), e = p.event, full = e.vagas > 0 && g.length >= e.vagas, ph = S.posts.filter(x => !isEv(x) && evOfTag(x) === p).length;
+    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3><p>${[e.time, e.place].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
+      <p>${g.length ? `<span class="stack">${g.slice(0, 4).map(x => av(x.user, 22)).join('')}</span> ` : ''}${e.vagas > 0 ? `<span class="${full ? 'full' : ''}">${vagasTxt(g.length, e.vagas)}${full && g.length <= e.vagas ? ' · lotada' : ''}</span>` : g.length + (g.length === 1 ? ' vai' : ' vão')}</p></button>
+      ${cls ? '' : `<button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Vou ✓' : full ? 'Espera' : 'Eu vou'}</button>`}</div>`; };
+  return `<div class="seg"><button data-act="evtab" data-f="prova" class="${S.evTab === 'prova' ? 'on' : ''}">Provas</button><button data-act="evtab" data-f="trilha" class="${S.evTab === 'trilha' ? 'on' : ''}">Trilhas</button></div>` + notes() +
+    (up.length ? `<h2 class="sec">Próximas ${S.evTab === 'trilha' ? 'trilhas' : 'provas'}</h2>${up.map(p => card(p, '')).join('')}` :
+      emptyBox(`Nenhuma ${S.evTab === 'trilha' ? 'trilha' : 'prova'} marcada`, S.evTab === 'trilha' ? 'Organize um rolê: toque no + e escolha Trilha.' : 'Organizadores divulgam provas pelo botão +.', S.evTab === 'trilha' ? 'Marcar uma trilha' : 'Divulgar uma prova')) +
+    (past.length ? `<h2 class="sec">Já aconteceram</h2>${past.map(p => card(p, ' past')).join('')}` : '');
+}
+function activity() {
+  const my = new Set(S.posts.filter(p => p.author === S.me).map(p => p.id)), P = id => S.posts.find(p => p.id === id);
+  const it = [
+    ...S.likes.filter(l => my.has(l.post) && l.user !== S.me).map(l => ({u: l.user, t: l.created || 0, txt: 'curtiu sua publicação.', p: l.post})),
+    ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({u: c.author, t: c.created, txt: 'comentou: ' + c.text, p: c.post})),
+    ...S.going.filter(g => my.has(g.post) && g.user !== S.me).map(g => ({u: g.user, t: g.created || 0, txt: 'confirmou presença em ' + ((P(g.post) || {}).event || {}).name + '.', p: g.post})),
+    ...S.follows.filter(f => f.to === S.me).map(f => ({u: f.from, t: f.created || 0, txt: 'começou a seguir você.', f: 1}))
+  ].sort((a, b) => b.t - a.t).slice(0, 80);
+  if (!it.length) return emptyBox('Nenhuma atividade ainda', 'Quando curtirem, comentarem ou seguirem você, aparece aqui.');
+  return it.map(a => { const p = a.p && P(a.p), im = p && imgsOf(p)[0];
+    return `<div class="act"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(a.u)}">${av(a.u, 44)}</button><p><b>${esc(nm(a.u))}</b> ${esc(a.txt)} <small>${ago(a.t)}</small></p>
+    ${a.f ? followBtn(a.u) : p ? `<button class="th" data-act="post" data-id="${esc(p.id)}">${im ? `<img class="th" ${src(im)} alt="">` : ''}</button>` : ''}</div>`; }).join('');
+}
+function profile(uid) {
+  if (!uid) return emptyBox('Entre para ter um perfil', 'Abra pelo link do Claude, logado.');
+  const pr = prof(uid), own = uid === S.me, ps = S.posts.filter(p => p.author === uid);
+  let tab = S.ptab; if (tab === 'saved' && !own) tab = 'grid';
+  const evIds = new Set(S.going.filter(g => g.user === uid).map(g => g.post));
+  const list = tab === 'grid' ? ps : tab === 'ev' ? S.posts.filter(p => isEv(p) && (evIds.has(p.id) || p.author === uid)) : S.saves.filter(s => s.user === S.me).map(s => S.posts.find(p => p.id === s.post)).filter(Boolean);
+  const meta = [pr.role === 'organizador' ? 'Organizador' : 'Competidor', pr.vehicle, pr.team, pr.number ? 'nº ' + pr.number : ''].filter(Boolean).join(' · ');
+  let out = `<div class="prof">${av(uid, 86)}<div class="cnts"><div><b>${ps.length}</b><span>posts</span></div><div><b>${followers(uid).length}</b><span>seguidores</span></div><div><b>${following(uid).length}</b><span>seguindo</span></div></div></div>
+  <div class="bio"><h2>${esc(nm(uid))}${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}</h2><p class="m">${esc(meta)}</p>${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
+  <div class="pbtns">${own ? (S.canWrite && pr.name ? `<button class="btn ghost" data-act="edit">${S.editing ? 'Fechar edição' : 'Editar perfil'}</button>` : '') : followBtn(uid, 'btn')}${recent().has(uid) ? `<button class="btn ghost" data-act="story" data-uid="${esc(uid)}">Ver story</button>` : ''}</div>`;
+  if (own && S.editing) out += `<form class="form" id="pf">${!pr.name ? '<p class="note" style="margin:0">Complete seu perfil para começar. O nome é o que a turma vai ver.</p>' : ''}
+    <label>Nome<input type="text" name="name" maxlength="50" required value="${esc(pr.name || S.authName)}"></label>
+    <label class="avup">${av(uid, 56)}<span class="t">Trocar foto de perfil</span><input type="file" accept="image/*" name="avatar"></label>
+    <label>Eu sou<select name="role"><option value="competidor">Competidor</option><option value="organizador"${pr.role === 'organizador' ? ' selected' : ''}>Organizador</option></select></label>
+    <label>Bio<textarea name="bio" maxlength="200" placeholder="Conte um pouco sobre você e seu rolê">${esc(pr.bio)}</textarea></label>
+    <label>Veículo<input type="text" name="vehicle" maxlength="50" placeholder="Ex.: Troller T4, CRF 250F" value="${esc(pr.vehicle)}"></label>
+    <div class="two"><label>Equipe<input type="text" name="team" maxlength="40" value="${esc(pr.team)}"></label><label>Número<input type="text" name="number" maxlength="5" inputmode="numeric" value="${esc(pr.number)}"></label></div>
+    <button class="btn">Salvar perfil</button>
+    <button class="btn ghost" type="button" data-act="logout">Sair da conta</button>
+    <small style="color:var(--soft);overflow-wrap:anywhere">Seu código de usuário (para virar administrador): ${esc(S.me)}</small></form>`;
+  out += `<div class="ptabs"><button data-act="ptab" data-f="grid" class="${tab === 'grid' ? 'on' : ''}" aria-label="Publicações">${I.grid}</button><button data-act="ptab" data-f="ev" class="${tab === 'ev' ? 'on' : ''}" aria-label="Provas e trilhas">${I.flag}</button>${own ? `<button data-act="ptab" data-f="saved" class="${tab === 'saved' ? 'on' : ''}" aria-label="Salvos">${I.save}</button>` : ''}</div>`;
+  out += list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<p class="note">${tab === 'grid' ? 'Nenhuma publicação ainda.' : tab === 'ev' ? 'Nenhuma prova ou trilha ainda.' : 'Toque no marcador de um post para salvar aqui.'}</p>`;
+  if (own && S.canEdit) {
+    const rep = S.reports.map(r => ({r, p: S.posts.find(p => p.id === r.post)}));
+    out += `<h2 class="sec">Moderação</h2>` + (rep.length ? rep.map(({r, p}) => `<div class="rep"><b>${esc(nm(r.by))}</b> denunciou ${p ? `a publicação de <b>${esc(nm(p.author))}</b>: “${esc((p.caption || (p.event && p.event.name) || 'sem legenda').slice(0, 80))}”` : 'uma publicação já removida'}
+      <div>${p ? `<button class="btn sm" data-act="post" data-id="${esc(p.id)}">Ver</button><button class="btn sm" data-act="del" data-id="${esc(p.id)}">Remover</button>` : ''}<button class="btn sm ghost" data-act="dismiss" data-id="${esc(r.id)}">Ignorar</button></div></div>`).join('') : '<p class="note">Nenhuma denúncia pendente.</p>');
+  }
+  return out;
+}
+
+/* ---------- login ---------- */
+function setup() { return `<div class="empty">${hills}<h2>Falta configurar o Firebase</h2><p>Abra o arquivo <b>firebase-config.js</b> e cole a configuração do seu projeto Firebase. O passo a passo está no LEIA-ME.</p></div>`; }
+function login() {
+  return `<div class="empty">${hills}<h2>Bem-vindo ao Poeira</h2><p>A rede social da turma do off road: fotos, provas e trilhas.</p>
+  ${NATIVE ? '<p style="margin:0 0 8px;color:var(--soft)">Entre com e-mail e senha</p>' : `<button class="btn" data-act="google" style="width:100%">Entrar com Google</button>
+  <p style="margin:16px 0 8px;color:var(--soft)">ou com e-mail e senha</p>`}
+  <form id="lf" class="form" style="padding:0;text-align:left"><input type="email" name="email" placeholder="E-mail" autocomplete="email" required>
+  <input type="password" name="pass" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
+  <div class="two"><button class="btn">Entrar</button><button class="btn ghost" type="button" data-act="signup">Criar conta</button></div>
+  <button type="button" class="more" style="margin:0 auto" data-act="reset">Esqueci a senha</button><p class="msg" id="lmsg"></p></form></div>`;
+}
+const AUTHERR = {'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/email-already-in-use': 'Este e-mail já tem conta. Toque em Entrar.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/invalid-email': 'E-mail inválido.', 'auth/missing-password': 'Digite a senha.', 'auth/too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.', 'auth/network-request-failed': 'Sem internet. Tente de novo.', 'auth/unauthorized-domain': 'Este endereço não está autorizado no Firebase (veja o LEIA-ME).', 'auth/operation-not-allowed': 'Este tipo de login não foi ativado no Firebase (veja o LEIA-ME).'};
+const lmsg = (e, ok) => { const m = $('#lmsg'); if (m) m.textContent = ok || AUTHERR[e && e.code] || 'Não deu certo. Tente de novo.'; };
+function lfVals() { const f = $('#lf'); return f ? [f.elements.email.value.trim(), f.elements.pass.value] : ['', '']; }
+
+/* ---------- shell ---------- */
+const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.me).map(p => p.id)); return [...S.likes.filter(l => my.has(l.post) && l.user !== S.me), ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({created: c.created})), ...S.going.filter(g => my.has(g.post) && g.user !== S.me), ...S.follows.filter(f => f.to === S.me)].filter(x => (x.created || 0) > S.seen).length; };
+function header() {
+  const r = S.route;
+  if (!S.me) return `<span class="logo">POEI<i>R</i>A</span>`;
+  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
+  if (r.t === 'home') return `<span class="logo">POEI<i>R</i>A</span><button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>`;
+  return `<span class="ttl">${r.t === 'explore' ? 'Explorar' : r.t === 'events' ? 'Provas e trilhas' : r.t === 'prof' ? esc(nm(r.uid)) : ''}</span>${r.t === 'prof' && r.uid === S.me ? `<button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>` : ''}`;
+}
+function nav() {
+  if (!S.me) return '';
+  const t = S.stack.length ? S.stack[0].t : S.route.t, me = S.route.t === 'prof' && S.route.uid === S.me && !S.stack.length;
+  return `<button data-tab="home" class="${t === 'home' ? 'on' : ''}" aria-label="Início">${I.home}</button><button data-tab="explore" class="${t === 'explore' ? 'on' : ''}" aria-label="Explorar">${I.search}</button>
+  ${S.canWrite ? `<button class="plus" data-act="new" aria-label="Publicar">${I.plus}</button>` : ''}<button data-tab="events" class="${t === 'events' ? 'on' : ''}" aria-label="Provas e trilhas">${I.flag}</button>
+  <button data-tab="me" class="${me || (t === 'prof' && S.stack.length && S.stack[0].uid === S.me) ? 'on' : ''}" aria-label="Perfil">${S.me ? av(S.me, 28) : ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>')}</button>`;
+}
+function render() {
+  const y = window.scrollY, fk = f => f.id || '';
+  const keep = [...document.querySelectorAll('#main form')].map(f => [fk(f), [...f.elements].filter(x => x.name && x.type !== 'file').map(x => [x.name, x.value])]);
+  const ae = document.activeElement, ak = ae && ae.form && ae.name && ae.closest('#main') ? [fk(ae.form), ae.name] : null;
+  const cars = [...document.querySelectorAll('.car')].map(c => [c.dataset.id, c.scrollLeft]);
+  const r = S.route;
+  $('#main').innerHTML = !CONFIG_OK ? setup() : !S.me ? (S.status === 'login' ? login() : '<p class="note">Carregando…</p>') : r.t === 'home' ? home() : r.t === 'explore' ? explore() : r.t === 'events' ? events() : r.t === 'act' ? activity() : r.t === 'prof' ? profile(r.uid) :
+    r.t === 'post' ? ((p => p ? postCard(p) : '<p class="note">Esta publicação foi removida.</p>')(S.posts.find(p => p.id === r.id))) : '';
+  for (const [k, vals] of keep) { const f = [...document.querySelectorAll('#main form')].find(x => fk(x) === k); if (f) { vals.forEach(([n, v]) => { if (f.elements[n]) f.elements[n].value = v; }); if (ak && ak[0] === k && f.elements[ak[1]]) f.elements[ak[1]].focus({preventScroll: true}); } }
+  const sf = $('#sf'); if (sf && !keep.some(k => k[0] === 'sf')) sf.elements.q.value = S.q;
+  for (const [id, x] of cars) { const c = document.querySelector(`.car[data-id="${CSS.escape(id)}"]`); if (c) { c.scrollLeft = x; dots(c); } }
+  $('#top').innerHTML = header(); $('#nav').innerHTML = nav();
+  window.scrollTo(0, y);
+  if (S.cpost) renderC();
+  loadImgs();
+}
+function go(route) { S.stack.push({...S.route, y: window.scrollY}); S.route = route; S.menu = null; S.editing = false; render(); window.scrollTo(0, 0); }
+function back() { const r = S.stack.pop(); if (!r) return; S.route = r; S.menu = null; render(); window.scrollTo(0, r.y || 0); }
+function tab(t) { S.stack = []; S.menu = null; S.editing = false; S.route = t === 'me' ? {t: 'prof', uid: S.me} : {t}; render(); window.scrollTo(0, 0); }
+function dots(c) { const i = Math.round(c.scrollLeft / (c.clientWidth || 1)), m = c.closest('.media'); if (!m) return; const n = m.querySelector('.cnt'); if (n) n.textContent = (i + 1) + '/' + c.children.length; const d = m.nextElementSibling; if (d && d.classList.contains('dots')) [...d.children].forEach((x, k) => x.classList.toggle('on', k === i)); }
+document.addEventListener('scroll', e => { const c = e.target; if (c.classList && c.classList.contains('car')) dots(c); }, true);
+
+/* ---------- comments sheet ---------- */
+function renderC() {
+  const p = S.posts.find(x => x.id === S.cpost); if (!p) { $('#csheet').hidden = true; S.cpost = null; return; }
+  const cm = cmtsOf(p.id);
+  $('#clist').innerHTML = (p.caption ? `<div class="cm">${av(p.author, 32)}<p><b>${esc(nm(p.author))}</b> ${esc(p.caption)}<small>${ago(p.created)}</small></p></div>` : '') +
+    (cm.length ? cm.map(c => `<div class="cm">${av(c.author, 32)}<p><b>${esc(nm(c.author))}</b> ${esc(c.text)}<small>${ago(c.created)}${c.author === S.me || S.canEdit ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="delc" data-id="${esc(c.id)}">Excluir</button>` : ''}</small></p></div>`).join('') : '<p class="note" style="margin:0">Nenhum comentário ainda. Comece a conversa.</p>');
+  $('#ccf').hidden = !S.canWrite;
+  loadImgs($('#clist'));
+}
+
+/* ---------- stories ---------- */
+const SV = {users: [], u: 0, i: 0, items: [], tm: null};
+function openStory(uid) {
+  const rc = recent(); SV.users = [...rc.keys()]; SV.u = Math.max(0, SV.users.indexOf(uid)); SV.i = 0; $('#story').hidden = false; showStory();
+}
+function showStory() {
+  clearTimeout(SV.tm);
+  const rc = recent(), uid = SV.users[SV.u]; if (!uid || !rc.has(uid)) return closeStory();
+  SV.items = rc.get(uid).slice().reverse().flatMap(p => imgsOf(p).map(img => ({p, img})));
+  const it = SV.items[SV.i]; if (!it) return closeStory();
+  $('#sbars').innerHTML = SV.items.map((_, k) => `<i class="${k < SV.i ? 'done' : k === SV.i ? 'now' : ''}"><b></b></i>`).join('');
+  $('#shd').innerHTML = `${av(uid, 34)}<button class="who" style="color:#fff" data-act="sprof" data-uid="${esc(uid)}"><b>${esc(nm(uid))}</b><small>${ago(it.p.created)}</small></button><button class="ib" style="color:#fff" data-act="sclose" aria-label="Fechar">${I.x}</button>`;
+  setImg($('#simg'), it.img);
+  $('#scap').textContent = it.p.caption || (isEv(it.p) ? it.p.event.name : '');
+  SV.tm = setTimeout(nextStory, 5000);
+}
+function nextStory() { if (SV.i < SV.items.length - 1) SV.i++; else { SV.u++; SV.i = 0; } showStory(); }
+function prevStory() { if (SV.i > 0) SV.i--; else if (SV.u > 0) { SV.u--; SV.i = 0; } showStory(); }
+function closeStory() { clearTimeout(SV.tm); $('#story').hidden = true; }
+
+/* ---------- composer ---------- */
+async function shrink(f, max = 1600) {
+  try { const bmp = await createImageBitmap(f), r = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(b => res(b || f), 'image/jpeg', 0.82)); } catch (e) { return f; }
+}
+function openSheet(kind) {
+  if (!need()) return;
+  S.kind = kind || 'foto'; S.files = [];
+  $('#cf').reset(); $('#cthumbs').innerHTML = ''; $('#cmsg').textContent = '';
+  const evs = S.posts.filter(isEv);
+  $('#ctag').innerHTML = '<option value="">Marcar prova ou trilha (opcional)</option>' + evs.map(p => `<option value="${esc(p.id)}">${kindL(p.kind)}: ${esc(p.event.name)}</option>`).join('');
+  syncKind(); $('#sheet').hidden = false;
+}
+function syncKind() {
+  const f = $('#cf'); f.classList.toggle('isev', S.kind !== 'foto'); f.classList.toggle('istrilha', S.kind === 'trilha');
+  document.querySelectorAll('.kseg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.kind));
+  $('#ctag').hidden = S.kind !== 'foto';
+  $('#cname').placeholder = S.kind === 'trilha' ? 'Nome da trilha' : 'Nome da prova';
+  $('#cpick').textContent = S.files.length ? `${S.files.length} ${S.files.length === 1 ? 'foto escolhida' : 'fotos escolhidas'} · toque para trocar` : S.kind === 'foto' ? 'Escolher fotos (até 5)' : 'Fotos de capa (opcional)';
+}
+$('#cfile').addEventListener('change', e => {
+  S.files = [...(e.target.files || [])].slice(0, 5);
+  $('#cthumbs').innerHTML = ''; S.files.forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; $('#cthumbs').append(im); });
+  if ((e.target.files || []).length > 5) toast('Só as 5 primeiras fotos serão usadas.');
+  syncKind();
+});
+$('#cf').addEventListener('submit', async e => {
+  e.preventDefault(); if (S.busy) return;
+  const msg = $('#cmsg'), isE = S.kind !== 'foto';
+  const ev = isE ? {name: $('#cname').value.trim(), date: $('#cdate').value, time: $('#ctime').value, place: $('#cplace').value.trim(), km: Number($('#ckm').value) || 0, level: $('#clevel').value, vagas: S.kind === 'trilha' ? Number($('#cvagas').value) || 0 : 0} : null;
+  if (!isE && !S.files.length) { msg.textContent = 'Escolha pelo menos uma foto.'; return; }
+  if (isE && (!ev.name || !ev.date)) { msg.textContent = 'Informe pelo menos o nome e a data.'; return; }
+  if (S.files.length && !S.assets) { msg.textContent = 'Seu acesso não permite enviar fotos. Peça ao dono para te convidar como Editor.'; return; }
+  S.busy = true; $('#cgo').disabled = true;
+  try {
+    const imgs = [];
+    for (let k = 0; k < S.files.length; k++) { msg.textContent = `Enviando foto ${k + 1} de ${S.files.length}…`; const r = await S.assets.upload(await shrink(S.files[k])); imgs.push(r.id); }
+    msg.textContent = 'Publicando…';
+    const tagId = isE ? '' : $('#ctag').value, tp = tagId && S.posts.find(p => p.id === tagId);
+    const data = {author: S.me, created: Date.now(), kind: S.kind, caption: $('#ccap').value.trim(), imgs, tagId, tag: tp ? tp.event.name : ''};
+    if (ev) data.event = ev;
+    await S.db.collection('posts').add(data);
+    $('#sheet').hidden = true; S.feed = 'all'; tab('home'); toast('Publicado!');
+  } catch (err) { msg.textContent = err && err.code === 'quota_exceeded' ? 'O espaço desta versão de teste acabou.' : 'Não deu para publicar. Tente de novo.'; }
+  finally { S.busy = false; $('#cgo').disabled = false; }
+});
+
+/* ---------- writes ---------- */
+async function toggle(col, id, on, data) { const ref = S.db.doc(col + '/' + key(id)); try { if (on) await ref.delete(); else await ref.set(data); } catch (e) { toast('Não deu certo, tente de novo.'); } }
+const like = id => toggle('likes', id + '__' + S.me, liked(id), {post: id, user: S.me, created: Date.now()});
+async function delPost(id) {
+  const pp = S.posts.find(x => x.id === id);
+  try { await S.db.doc('posts/' + id).delete();
+    if (pp) for (const im of imgsOf(pp)) if (String(im).startsWith('fs:')) { try { await S.db.doc('images/' + im.slice(3)).delete(); } catch (er) {} }
+    for (const c of ['likes', 'going', 'comments', 'saves', 'reports']) for (const d of S[c].filter(x => x.post === id)) await S.db.doc(c + '/' + d.id).delete();
+    toast('Publicação removida'); if (S.route.t === 'post') back();
+  } catch (e) { toast('Não foi possível excluir.'); }
+}
+
+document.addEventListener('click', async e => {
+  const dbl = e.target.closest('[data-dbl]');
+  if (dbl && !e.target.closest('button')) {
+    const id = dbl.dataset.dbl, now = Date.now();
+    if (S.tap && S.tap.id === id && now - S.tap.t < 380) { S.tap = null; if (!need()) return; S.burst = {id, t: now}; if (!liked(id)) like(id); render(); setTimeout(() => { if (S.burst && S.burst.t === now) { S.burst = null; } }, 950); }
+    else S.tap = {id, t: now};
+    return;
+  }
+  const t = e.target.closest('[data-tab],[data-act]');
+  if (e.target.classList.contains('sheet')) { e.target.hidden = true; S.cpost = null; return; }
+  if (!t) { if (S.menu) { S.menu = null; render(); } return; }
+  if (t.dataset.tab) return tab(t.dataset.tab);
+  const a = t.dataset.act, id = t.dataset.id, uid = t.dataset.uid;
+  if (a !== 'menu' && S.menu) S.menu = null;
+  switch (a) {
+    case 'google': signInWithPopup(auth, new GoogleAuthProvider()).catch(er => { if (er && (er.code === 'auth/popup-blocked' || er.code === 'auth/operation-not-supported-in-this-environment')) signInWithRedirect(auth, new GoogleAuthProvider()); else if (er && er.code !== 'auth/popup-closed-by-user' && er.code !== 'auth/cancelled-popup-request') lmsg(er); }); break;
+    case 'signup': { const [em, pw] = lfVals(); if (!em || !pw) { lmsg(null, 'Preencha e-mail e senha para criar a conta.'); break; } createUserWithEmailAndPassword(auth, em, pw).catch(lmsg); break; }
+    case 'reset': { const [em] = lfVals(); if (!em) { lmsg(null, 'Digite seu e-mail acima e toque de novo em Esqueci a senha.'); break; } sendPasswordResetEmail(auth, em).then(() => lmsg(null, 'Enviamos um e-mail para você criar uma nova senha.')).catch(lmsg); break; }
+    case 'logout': signOut(auth); break;
+    case 'new': openSheet(S.route.t === 'events' ? S.evTab : 'foto'); break;
+    case 'close': $('#sheet').hidden = true; break;
+    case 'kind': S.kind = t.dataset.k; syncKind(); break;
+    case 'feed': S.feed = t.dataset.f; render(); break;
+    case 'ex': S.ex = t.dataset.f; render(); break;
+    case 'evtab': S.evTab = t.dataset.f; render(); break;
+    case 'ptab': S.ptab = t.dataset.f; render(); break;
+    case 'menu': S.menu = S.menu === id || !id ? null : id; render(); break;
+    case 'back': back(); break;
+    case 'act': S.seen = Date.now(); try { localStorage.setItem('poeira-seen', S.seen); } catch (er) {} go({t: 'act'}); break;
+    case 'prof': if (!(S.route.t === 'prof' && S.route.uid === uid)) go({t: 'prof', uid}); break;
+    case 'post': closeStory(); $('#csheet').hidden = true; S.cpost = null; go({t: 'post', id}); break;
+    case 'edit': S.editing = !S.editing; render(); break;
+    case 'story': openStory(uid); break;
+    case 'snext': nextStory(); break;
+    case 'sprev': prevStory(); break;
+    case 'sclose': closeStory(); break;
+    case 'sprof': closeStory(); go({t: 'prof', uid}); break;
+    case 'cprev': case 'cnext': { const c = t.closest('.media').querySelector('.car'); c.scrollBy({left: (a === 'cnext' ? 1 : -1) * c.clientWidth, behavior: 'smooth'}); break; }
+    case 'cmt': S.cpost = id; renderC(); $('#csheet').hidden = false; break;
+    case 'like': if (need()) like(id); break;
+    case 'save': if (need()) toggle('saves', id + '__' + S.me, saved(id), {post: id, user: S.me, created: Date.now()}).then(() => toast(saved(id) ? 'Salvo no seu perfil' : 'Removido dos salvos')); break;
+    case 'going': if (need()) { const p = S.posts.find(x => x.id === id), on = isGoing(id), g = goingOf(id).length;
+      if (!on && p && p.event.vagas > 0 && g >= p.event.vagas) toast('Lotada! Você entrou na lista de espera.');
+      toggle('going', id + '__' + S.me, on, {post: id, user: S.me, created: Date.now()}); } break;
+    case 'follow': if (need()) toggle('follows', S.me + '__' + uid, isFol(uid), {from: S.me, to: uid, created: Date.now()}); break;
+    case 'report': render(); if (need()) { try { await S.db.collection('reports').add({post: id, by: S.me, created: Date.now()}); toast('Denúncia enviada aos moderadores'); } catch (er) { toast('Não foi possível denunciar.'); } } break;
+    case 'del': render(); await delPost(id); break;
+    case 'delc': try { await S.db.doc('comments/' + id).delete(); } catch (er) {} break;
+    case 'dismiss': try { await S.db.doc('reports/' + id).delete(); } catch (er) {} break;
+    default: render();
+  }
+});
+document.addEventListener('keydown', e => { if ($('#story').hidden) return; if (e.key === 'ArrowRight') nextStory(); else if (e.key === 'ArrowLeft') prevStory(); else if (e.key === 'Escape') closeStory(); });
+document.addEventListener('input', e => { if (e.target.form && e.target.form.id === 'sf') { S.q = e.target.value; render(); } });
+document.addEventListener('submit', async e => {
+  const f = e.target;
+  if (f.id === 'sf') { e.preventDefault(); return; }
+  if (f.id === 'lf') { e.preventDefault(); const [em, pw] = lfVals(); signInWithEmailAndPassword(auth, em, pw).catch(lmsg); return; }
+  if (f.id === 'ccf') {
+    e.preventDefault(); const inp = f.elements.t, text = inp.value.trim(); if (!text || !need() || !S.cpost) return; inp.value = '';
+    try { await S.db.collection('comments').add({post: S.cpost, author: S.me, text, created: Date.now()}); } catch (er) { inp.value = text; toast('Comentário não enviado.'); }
+  } else if (f.id === 'pf') {
+    e.preventDefault(); if (!need()) return; const v = n => f.elements[n].value.trim(), pr = prof(S.me);
+    try { let avatar = pr.avatar || ''; const file = f.elements.avatar.files[0];
+      if (file) { if (!S.assets) throw {code: 'noassets'}; toast('Enviando foto…'); avatar = (await S.assets.upload(await shrink(file, 480))).id; }
+      if (!v('name')) { toast('Informe seu nome.'); return; }
+      await S.db.doc('profiles/' + key(S.me)).set({uid: S.me, name: v('name'), role: v('role'), bio: v('bio'), vehicle: v('vehicle'), team: v('team'), number: v('number'), avatar});
+      S.editing = false; render(); toast('Perfil salvo');
+    } catch (er) { toast(er && er.code === 'noassets' ? 'Seu acesso não permite enviar fotos.' : 'Não foi possível salvar.'); }
+  }
+});
+
+function sub(q, fn) {
+  let done = false; const tm = setTimeout(() => { if (!done) { S.status = 'slow'; render(); } }, 10000);
+  return q.onSnapshot(snap => { fn(snap.docs.map(d => Object.assign({id: d.id}, d.data())), snap); if (!snap.metadata.fromCache) { done = true; clearTimeout(tm); if (S.status === 'slow' || S.status === 'loading') S.status = 'ok'; } render(); },
+    er => { done = true; clearTimeout(tm); if (er && er.code === 'permission-denied') { S.status = 'denied'; render(); } });
+}
+let unsubs = [];
+if (auth) {
+  S.db = mkDb(); S.assets = mkAssets();
+  onAuthStateChanged(auth, async u => {
+    unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = [];
+    Object.assign(S, {posts: [], likes: [], going: [], comments: [], follows: [], saves: [], profiles: {}, reports: [], stack: [], route: {t: 'home'}, editing: false, onboard: false});
+    if (!u) { S.me = null; S.canWrite = false; S.canEdit = false; S.status = 'login'; render(); return; }
+    S.me = u.uid; S.authName = u.displayName || ''; S.canWrite = true; S.status = 'loading';
+    try { S.canEdit = (await getDoc(doc(fs, 'admins/' + u.uid))).exists(); } catch (e) { S.canEdit = false; }
+    const db = S.db;
+    unsubs.push(sub(db.collection('posts').orderBy('created', 'desc').limit(300), d => S.posts = d));
+    for (const c of ['likes', 'going', 'follows']) unsubs.push(sub(db.collection(c).limit(2000), d => S[c] = d));
+    unsubs.push(sub(db.collection('saves').where('user', '==', u.uid).limit(1000), d => S.saves = d));
+    unsubs.push(sub(db.collection('comments').orderBy('created', 'asc').limit(2000), d => S.comments = d));
+    unsubs.push(sub(db.collection('profiles').limit(1000), (d, snap) => {
+      S.profiles = {}; d.forEach(p => { if (p.uid) S.profiles[p.uid] = p; });
+      if (!snap.metadata.fromCache && !S.onboard && !prof(S.me).name) { S.onboard = true; S.stack = []; S.route = {t: 'prof', uid: S.me}; S.editing = true; }
+    }));
+    if (S.canEdit) unsubs.push(sub(db.collection('reports').orderBy('created', 'desc').limit(200), d => S.reports = d));
+    render();
+  });
+}
+if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+}
+</script>
+</body>
+</html>
