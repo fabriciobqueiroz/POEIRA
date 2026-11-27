@@ -231,8 +231,13 @@ const mkDb = () => ({
   collection: p => qry(p, []),
   doc: p => { const r = doc(fs, p); return {set: d => setDoc(r, d), update: d => updateDoc(r, d), delete: () => deleteDoc(r), get: async () => { const x = await getDoc(r); return {exists: x.exists(), data: () => x.data()}; }}; }
 });
+async function decodeImg(file) {
+  try { return await createImageBitmap(file); } catch (e) {
+    return await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad({code: 'invalid-argument'}); i.src = URL.createObjectURL(file); });
+  }
+}
 async function smallDataUrl(file) {
-  const b = await createImageBitmap(file); let max = 1280, q = 0.78, u = '';
+  const b = await decodeImg(file); let max = 1280, q = 0.78, u = '';
   for (let i = 0; i < 6; i++) {
     const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
     c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
@@ -479,6 +484,7 @@ function login() {
   <div class="two"><button class="btn">Entrar</button><button class="btn ghost" type="button" data-act="signup">Criar conta</button></div>
   <button type="button" class="more" style="margin:0 auto" data-act="reset">Esqueci a senha</button><p class="msg" id="lmsg"></p></form></div>`;
 }
+const DBERR = c => ({'permission-denied': 'O Firebase recusou a gravação: publique as regras do Firestore (aba Regras).', 'not-found': 'O banco Firestore ainda não foi criado no console do Firebase.', 'failed-precondition': 'O banco Firestore ainda não foi criado no console do Firebase.', 'unavailable': 'Sem conexão com o Firebase. Confira a internet.', 'invalid-argument': 'A foto ficou grande demais. Tente outra.', 'resource-exhausted': 'A cota gratuita do Firebase acabou por hoje.', 'unauthenticated': 'Sua sessão expirou. Saia e entre de novo.'})[String(c || '').replace('firestore/', '')];
 const AUTHERR = {'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/email-already-in-use': 'Este e-mail já tem conta. Toque em Entrar.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/invalid-email': 'E-mail inválido.', 'auth/missing-password': 'Digite a senha.', 'auth/too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.', 'auth/network-request-failed': 'Sem internet. Tente de novo.', 'auth/unauthorized-domain': 'Este endereço não está autorizado no Firebase (veja o LEIA-ME).', 'auth/operation-not-allowed': 'Este tipo de login não foi ativado no Firebase (veja o LEIA-ME).'};
 const lmsg = (e, ok) => { const m = $('#lmsg'); if (m) m.textContent = ok || AUTHERR[e && e.code] || 'Não deu certo. Tente de novo.'; };
 function lfVals() { const f = $('#lf'); return f ? [f.elements.email.value.trim(), f.elements.pass.value] : ['', '']; }
@@ -595,7 +601,7 @@ $('#cf').addEventListener('submit', async e => {
     if (ev) data.event = ev;
     await S.db.collection('posts').add(data);
     $('#sheet').hidden = true; S.feed = 'all'; tab('home'); toast('Publicado!');
-  } catch (err) { msg.textContent = err && err.code === 'quota_exceeded' ? 'O espaço desta versão de teste acabou.' : 'Não deu para publicar. Tente de novo.'; }
+  } catch (err) { console.error(err); msg.textContent = (err && DBERR(err.code)) || ('Não deu para publicar' + (err && (err.code || err.message) ? ' (' + (err.code || err.message) + ')' : '') + '. Tente de novo.'); }
   finally { S.busy = false; $('#cgo').disabled = false; }
 });
 
@@ -679,7 +685,7 @@ document.addEventListener('submit', async e => {
       if (!v('name')) { toast('Informe seu nome.'); return; }
       await S.db.doc('profiles/' + key(S.me)).set({uid: S.me, name: v('name'), role: v('role'), bio: v('bio'), vehicle: v('vehicle'), team: v('team'), number: v('number'), avatar});
       S.editing = false; render(); toast('Perfil salvo');
-    } catch (er) { toast(er && er.code === 'noassets' ? 'Seu acesso não permite enviar fotos.' : 'Não foi possível salvar.'); }
+    } catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível salvar' + (er && er.code ? ' (' + er.code + ')' : '') + '.'); }
   }
 });
 
