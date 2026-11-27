@@ -149,6 +149,9 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 .thumbs{display:flex;gap:6px;overflow-x:auto}.thumbs img{width:76px;height:95px;object-fit:cover;border-radius:8px;flex:none}
 .pf{display:none;gap:10px}.isev .pf{display:grid}.tf{display:none}.istrilha .tf{display:block}
 .pw{position:relative}.pw input{padding-right:52px}.pw .eye{position:absolute;right:2px;top:50%;translate:0 -50%;min-width:44px;min-height:44px;border:0;background:none;color:var(--soft);font-weight:700;font-size:13px}
+.insc{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--clay);color:#fff;font-weight:700;text-decoration:none;min-height:46px;padding:10px 16px;font-size:16px}
+.insc.sm{display:inline-flex;min-height:34px;padding:6px 12px;font-size:13.5px;border-radius:99px;margin-top:6px}
+.lform{display:flex;gap:8px;padding:10px 12px;background:var(--sand)}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -186,6 +189,7 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
     <input type="text" id="cplace" placeholder="Cidade / ponto de encontro" maxlength="80">
     <div class="two"><input type="number" id="ckm" placeholder="Km" min="0" inputmode="numeric">
       <select id="clevel" aria-label="Nível"><option>Iniciante</option><option selected>Intermediário</option><option>Avançado</option><option>Extremo</option></select></div>
+    <input type="text" id="clink" placeholder="Link de inscrição (opcional), ex.: https://…" inputmode="url" autocomplete="off" maxlength="500">
     <div class="tf"><input type="number" id="cvagas" placeholder="Vagas (deixe vazio se não tiver limite)" min="0" inputmode="numeric"></div>
   </div>
   <textarea id="ccap" placeholder="Escreva uma legenda…" maxlength="1500"></textarea>
@@ -351,12 +355,16 @@ function media(p) {
   if (ev) { const x = pdate(ev.date); return `<div class="media" data-dbl="${esc(p.id)}"><div class="poster"><span class="kind">${kindL(p.kind)}</span><span class="big">${x ? x.getDate() + ' ' + MES[x.getMonth()].toUpperCase() : ''}${ev.time ? ' · ' + esc(ev.time) : ''}</span><h2>${esc(ev.name)}</h2><p>${[ev.place, ev.km ? ev.km + ' km' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p></div>${b}</div>`; }
   return '';
 }
+const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
+const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
+const inscBtn = (ev, sm) => ev.link && /^https?:\/\//i.test(ev.link) ? `<a class="insc${sm ? ' sm' : ''}" ${linkAttrs(ev.link)}>${sm ? 'Inscrição' : 'Fazer inscrição'} ↗</a>` : '';
 function evStrip(p) {
   const ev = p.event, g = goingOf(p.id), on = isGoing(p.id), full = ev.vagas > 0 && g.length >= ev.vagas && !on;
   const lbl = on ? (p.kind === 'trilha' ? 'Vou ✓' : 'Eu vou ✓') : full ? 'Lista de espera' : (p.kind === 'trilha' ? 'Quero ir' : 'Eu vou');
   return `<div class="evs">${dateBox(ev.date)}<div class="info"><h3>${esc(ev.name)}</h3><p>${[fdate(ev.date) + (ev.time ? ' · ' + ev.time : ''), ev.place].filter(Boolean).map(esc).join(' · ')}</p>
   <p>${g.length ? `<span class="stack">${g.slice(0, 3).map(x => av(x.user, 22)).join('')}</span> ` : ''}${ev.vagas > 0 ? vagasTxt(g.length, ev.vagas) : `${g.length} ${g.length === 1 ? 'confirmado' : 'confirmados'}`}</p></div>
-  <button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${lbl}</button></div>`;
+  <button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${lbl}</button></div>${inscBtn(ev)}
+  ${S.editLink === p.id ? `<form class="lform" id="lk-${esc(p.id)}" data-post="${esc(p.id)}"><input type="text" name="link" placeholder="https://… (deixe vazio para remover)" value="${esc(ev.link || '')}" inputmode="url" autocomplete="off"><button class="btn sm">Salvar</button></form>` : ''}`;
 }
 function postCard(p) {
   const lk = likesOf(p.id), cm = cmtsOf(p.id), ev = isEv(p), tg = !ev && evOfTag(p), pr = prof(p.author);
@@ -368,7 +376,7 @@ function postCard(p) {
     <button class="who" data-act="prof" data-uid="${esc(p.author)}"><b>${esc(nm(p.author))}</b>${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}<small>${esc(subl)}</small></button>
     ${p.author !== S.me && S.me && !isFol(p.author) ? `<button class="btn sm ghost" data-act="follow" data-uid="${esc(p.author)}">Seguir</button>` : ''}
     <button class="ib" data-act="menu" data-id="${esc(p.id)}" aria-label="Opções">${I.dots}</button></header>
-  ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
+  ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${ev && p.author === S.me ? `<button data-act="editlink" data-id="${esc(p.id)}">${p.event.link ? 'Editar link de inscrição' : 'Adicionar link de inscrição'}</button>` : ''}${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
   ${media(p)}
   ${ev ? evStrip(p) : ''}
   <div class="acts"><button class="ib${liked(p.id) ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}" aria-label="Curtir">${I.heart}</button>
@@ -431,7 +439,7 @@ function events() {
   const card = (p, cls) => { const g = goingOf(p.id), on = isGoing(p.id), e = p.event, full = e.vagas > 0 && g.length >= e.vagas, ph = S.posts.filter(x => !isEv(x) && evOfTag(x) === p).length;
     return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3><p>${[e.time, e.place].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
       <p>${g.length ? `<span class="stack">${g.slice(0, 4).map(x => av(x.user, 22)).join('')}</span> ` : ''}${e.vagas > 0 ? `<span class="${full ? 'full' : ''}">${vagasTxt(g.length, e.vagas)}${full && g.length <= e.vagas ? ' · lotada' : ''}</span>` : g.length + (g.length === 1 ? ' vai' : ' vão')}</p></button>
-      ${cls ? '' : `<button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Vou ✓' : full ? 'Espera' : 'Eu vou'}</button>`}</div>`; };
+      ${cls ? '' : `<div style="display:grid;justify-items:end;gap:4px">`}${cls ? '' : `<button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Vou ✓' : full ? 'Espera' : 'Eu vou'}</button>${inscBtn(e, true)}</div>`}</div>`; };
   return `<div class="seg"><button data-act="evtab" data-f="prova" class="${S.evTab === 'prova' ? 'on' : ''}">Provas</button><button data-act="evtab" data-f="trilha" class="${S.evTab === 'trilha' ? 'on' : ''}">Trilhas</button></div>` + notes() +
     (up.length ? `<h2 class="sec">Próximas ${S.evTab === 'trilha' ? 'trilhas' : 'provas'}</h2>${up.map(p => card(p, '')).join('')}` :
       emptyBox(`Nenhuma ${S.evTab === 'trilha' ? 'trilha' : 'prova'} marcada`, S.evTab === 'trilha' ? 'Organize um rolê: toque no + e escolha Trilha.' : 'Organizadores divulgam provas pelo botão +.', S.evTab === 'trilha' ? 'Marcar uma trilha' : 'Divulgar uma prova')) +
@@ -595,9 +603,10 @@ $('#cfile').addEventListener('change', e => {
 $('#cf').addEventListener('submit', async e => {
   e.preventDefault(); if (S.busy) return;
   const msg = $('#cmsg'), isE = S.kind !== 'foto';
-  const ev = isE ? {name: $('#cname').value.trim(), date: $('#cdate').value, time: $('#ctime').value, place: $('#cplace').value.trim(), km: Number($('#ckm').value) || 0, level: $('#clevel').value, vagas: S.kind === 'trilha' ? Number($('#cvagas').value) || 0 : 0} : null;
+  const ev = isE ? {name: $('#cname').value.trim(), date: $('#cdate').value, time: $('#ctime').value, place: $('#cplace').value.trim(), km: Number($('#ckm').value) || 0, level: $('#clevel').value, vagas: S.kind === 'trilha' ? Number($('#cvagas').value) || 0 : 0, link: fixUrl($('#clink').value)} : null;
   if (!isE && !S.files.length) { msg.textContent = 'Escolha pelo menos uma foto.'; return; }
   if (isE && (!ev.name || !ev.date)) { msg.textContent = 'Informe pelo menos o nome e a data.'; return; }
+  if (isE && ev.link === null) { msg.textContent = 'O link de inscrição não parece válido. Confira o endereço.'; return; }
   if (S.files.length && !S.assets) { msg.textContent = 'Seu acesso não permite enviar fotos. Peça ao dono para te convidar como Editor.'; return; }
   S.busy = true; $('#cgo').disabled = true;
   try {
@@ -658,6 +667,7 @@ document.addEventListener('click', async e => {
     case 'ex': S.ex = t.dataset.f; render(); break;
     case 'evtab': S.evTab = t.dataset.f; render(); break;
     case 'ptab': S.ptab = t.dataset.f; render(); break;
+    case 'editlink': S.editLink = S.editLink === id ? null : id; render(); { const f = document.getElementById('lk-' + id); if (f) f.elements.link.focus(); } break;
     case 'menu': S.menu = S.menu === id || !id ? null : id; render(); break;
     case 'back': back(); break;
     case 'act': S.seen = Date.now(); try { localStorage.setItem('poeira-seen', S.seen); } catch (er) {} go({t: 'act'}); break;
@@ -689,6 +699,12 @@ document.addEventListener('input', e => { if (e.target.form && e.target.form.id 
 document.addEventListener('submit', async e => {
   const f = e.target;
   if (f.id === 'sf') { e.preventDefault(); return; }
+  if (f.classList.contains('lform')) { e.preventDefault(); const id = f.dataset.post, p = S.posts.find(x => x.id === id), link = fixUrl(f.elements.link.value);
+    if (link === null) { toast('O link não parece válido. Confira o endereço.'); return; }
+    if (!p || !p.event || !need()) return;
+    try { await S.db.doc('posts/' + id).update({event: Object.assign({}, p.event, {link})}); S.editLink = null; render(); toast(link ? 'Link de inscrição salvo' : 'Link removido'); }
+    catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível salvar o link.'); }
+    return; }
   if (f.id === 'lf') { e.preventDefault(); const [em, pw] = lfVals(); signInWithEmailAndPassword(auth, em, pw).catch(lmsg); return; }
   if (f.id === 'ccf') {
     e.preventDefault(); const inp = f.elements.t, text = inp.value.trim(); if (!text || !need() || !S.cpost) return; inp.value = '';
