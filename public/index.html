@@ -186,7 +186,9 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
   <div class="pf">
     <input type="text" id="cname" placeholder="Nome" maxlength="80">
     <div class="two"><input type="date" id="cdate" aria-label="Data"><input type="time" id="ctime" aria-label="Horário"></div>
-    <input type="text" id="cplace" placeholder="Cidade / ponto de encontro" maxlength="80">
+    <select id="ccity" aria-label="Cidade"></select>
+    <input type="text" id="cnewcity" placeholder="Nome da nova cidade" maxlength="40" hidden>
+    <input type="text" id="cplace" placeholder="Ponto de encontro / local (opcional)" maxlength="80">
     <div class="two"><input type="number" id="ckm" placeholder="Km" min="0" inputmode="numeric">
       <select id="clevel" aria-label="Nível"><option>Iniciante</option><option selected>Intermediário</option><option>Avançado</option><option>Extremo</option></select></div>
     <input type="text" id="clink" placeholder="Link de inscrição (opcional), ex.: https://…" inputmode="url" autocomplete="off" maxlength="500">
@@ -352,16 +354,23 @@ function media(p) {
   if (imgs.length) return `<div class="media" data-dbl="${esc(p.id)}"><div class="car" data-id="${esc(p.id)}">${imgs.map(i => `<img ${src(i)} alt="" loading="lazy" draggable="false">`).join('')}</div>
     ${imgs.length > 1 ? `<span class="cnt">1/${imgs.length}</span><button class="cbtn l" data-act="cprev" aria-label="Anterior">‹</button><button class="cbtn r" data-act="cnext" aria-label="Próxima">›</button>` : ''}${b}</div>
     ${imgs.length > 1 ? `<div class="dots">${imgs.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`;
-  if (ev) { const x = pdate(ev.date); return `<div class="media" data-dbl="${esc(p.id)}"><div class="poster"><span class="kind">${kindL(p.kind)}</span><span class="big">${x ? x.getDate() + ' ' + MES[x.getMonth()].toUpperCase() : ''}${ev.time ? ' · ' + esc(ev.time) : ''}</span><h2>${esc(ev.name)}</h2><p>${[ev.place, ev.km ? ev.km + ' km' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p></div>${b}</div>`; }
+  if (ev) { const x = pdate(ev.date); return `<div class="media" data-dbl="${esc(p.id)}"><div class="poster"><span class="kind">${kindL(p.kind)}</span><span class="big">${x ? x.getDate() + ' ' + MES[x.getMonth()].toUpperCase() : ''}${ev.time ? ' · ' + esc(ev.time) : ''}</span><h2>${esc(ev.name)}</h2><p>${[...evWhere(ev), ev.km ? ev.km + ' km de percurso' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p></div>${b}</div>`; }
   return '';
 }
+const CITIES = ['São José do Rio Preto', 'Tanabi', 'Bálsamo', 'Votuporanga', 'Mirassol', 'Bady Bassit', 'Potirendaba'];
+const normCity = c => String(c || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\s(De|Da|Do|Das|Dos|E)\s/g, m => m.toLowerCase());
+const citiesAll = () => { const seen = new Map(); [...CITIES, ...S.posts.filter(isEv).map(p => cityOf(p.event))].forEach(c => { if (c && !seen.has(c.toLowerCase())) seen.set(c.toLowerCase(), c); }); const extra = [...seen.values()].filter(c => !CITIES.includes(c)).sort((a, b) => a.localeCompare(b, 'pt-BR')); return [...CITIES, ...extra]; };
+const cityOf = ev => ev.city || CITIES.find(c => c.toLowerCase() === String(ev.place || '').trim().toLowerCase()) || '';
+const evCity = ev => ev.city || ev.place || '';
+const evWhere = ev => [ev.city, ev.place].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
 const inscBtn = (ev, sm) => ev.link && /^https?:\/\//i.test(ev.link) ? `<a class="insc${sm ? ' sm' : ''}" ${linkAttrs(ev.link)}>${sm ? 'Inscrição' : 'Fazer inscrição'} ↗</a>` : '';
 function evStrip(p) {
   const ev = p.event, g = goingOf(p.id), on = isGoing(p.id), full = ev.vagas > 0 && g.length >= ev.vagas && !on;
   const lbl = on ? (p.kind === 'trilha' ? 'Vou ✓' : 'Eu vou ✓') : full ? 'Lista de espera' : (p.kind === 'trilha' ? 'Quero ir' : 'Eu vou');
-  return `<div class="evs">${dateBox(ev.date)}<div class="info"><h3>${esc(ev.name)}</h3><p>${[fdate(ev.date) + (ev.time ? ' · ' + ev.time : ''), ev.place].filter(Boolean).map(esc).join(' · ')}</p>
+  return `<div class="evs">${dateBox(ev.date)}<div class="info"><h3>${esc(ev.name)}</h3><p>${esc(fdate(ev.date) + (ev.time ? ' · ' + ev.time : ''))}</p>
+  <p>${[...evWhere(ev), ev.km ? ev.km + ' km' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p>
   <p>${g.length ? `<span class="stack">${g.slice(0, 3).map(x => av(x.user, 22)).join('')}</span> ` : ''}${ev.vagas > 0 ? vagasTxt(g.length, ev.vagas) : `${g.length} ${g.length === 1 ? 'confirmado' : 'confirmados'}`}</p></div>
   <button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${lbl}</button></div>${inscBtn(ev)}
   ${S.editLink === p.id ? `<form class="lform" id="lk-${esc(p.id)}" data-post="${esc(p.id)}"><input type="text" name="link" placeholder="https://… (deixe vazio para remover)" value="${esc(ev.link || '')}" inputmode="url" autocomplete="off"><button class="btn sm">Salvar</button></form>` : ''}`;
@@ -369,7 +378,7 @@ function evStrip(p) {
 function postCard(p) {
   const lk = likesOf(p.id), cm = cmtsOf(p.id), ev = isEv(p), tg = !ev && evOfTag(p), pr = prof(p.author);
   const canDel = p.author === S.me || S.canEdit, rs = recent().has(p.author);
-  const subl = ev ? kindL(p.kind) + (p.event.place ? ' · ' + p.event.place : '') : tg ? tg.event.name : sub2(p.author);
+  const subl = ev ? kindL(p.kind) + (evCity(p.event) ? ' · ' + evCity(p.event) : '') : tg ? tg.event.name : sub2(p.author);
   const others = lk.filter(l => l.user !== S.me), first = others.find(l => isFol(l.user)) || others[0];
   return `<article class="post" id="p-${esc(p.id)}">
   <header class="ph"><button class="ring${rs ? ' on' : ''}" style="border:0" data-act="${rs ? 'story' : 'prof'}" data-uid="${esc(p.author)}">${av(p.author, 34)}</button>
@@ -421,9 +430,9 @@ function explore() {
   let out = `<form class="srch" id="sf"><input type="search" name="q" placeholder="Buscar pilotos, provas, trilhas, cidades" autocomplete="off"></form>`;
   if (q) {
     const ps = people().concat(S.me ? [S.me] : []).filter(u => [nm(u), prof(u).team, prof(u).vehicle].join(' ').toLowerCase().includes(q));
-    const es = S.posts.filter(p => isEv(p) && [p.event.name, p.event.place].join(' ').toLowerCase().includes(q));
+    const es = S.posts.filter(p => isEv(p) && [p.event.name, p.event.city, p.event.place].join(' ').toLowerCase().includes(q));
     out += (ps.length ? ps.map(u => `<div class="row"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 44)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b><small>${esc(sub2(u))} · ${followers(u).length} seguidores</small></button>${followBtn(u)}</div>`).join('') : '') +
-      (es.length ? es.map(p => `<button class="row" data-act="post" data-id="${esc(p.id)}">${dateBox(p.event.date)}<span class="who"><b>${esc(p.event.name)}</b><small>${kindL(p.kind)} · ${esc(p.event.place || '')}</small></span></button>`).join('') : '') +
+      (es.length ? es.map(p => `<button class="row" data-act="post" data-id="${esc(p.id)}">${dateBox(p.event.date)}<span class="who"><b>${esc(p.event.name)}</b><small>${kindL(p.kind)} · ${esc(evWhere(p.event).join(' · '))}</small></span></button>`).join('') : '') +
       (!ps.length && !es.length ? '<p class="note">Nada encontrado.</p>' : '');
     return out;
   }
@@ -434,13 +443,16 @@ function explore() {
 }
 function events() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const ev = S.posts.filter(p => p.kind === S.evTab && p.event).sort((a, b) => String(a.event.date + a.event.time).localeCompare(String(b.event.date + b.event.time)));
+  const allEv = S.posts.filter(p => p.kind === S.evTab && p.event), cityList = [...new Set(allEv.map(p => cityOf(p.event)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  if (S.evCity && !cityList.includes(S.evCity)) S.evCity = '';
+  const ev = allEv.filter(p => !S.evCity || cityOf(p.event) === S.evCity).sort((a, b) => String(a.event.date + a.event.time).localeCompare(String(b.event.date + b.event.time)));
   const up = ev.filter(p => (pdate(p.event.date) || today) >= today), past = ev.filter(p => !up.includes(p)).reverse();
   const card = (p, cls) => { const g = goingOf(p.id), on = isGoing(p.id), e = p.event, full = e.vagas > 0 && g.length >= e.vagas, ph = S.posts.filter(x => !isEv(x) && evOfTag(x) === p).length;
-    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3><p>${[e.time, e.place].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
+    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3><p>${[e.time, ...evWhere(e)].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
       <p>${g.length ? `<span class="stack">${g.slice(0, 4).map(x => av(x.user, 22)).join('')}</span> ` : ''}${e.vagas > 0 ? `<span class="${full ? 'full' : ''}">${vagasTxt(g.length, e.vagas)}${full && g.length <= e.vagas ? ' · lotada' : ''}</span>` : g.length + (g.length === 1 ? ' vai' : ' vão')}</p></button>
       ${cls ? '' : `<div style="display:grid;justify-items:end;gap:4px">`}${cls ? '' : `<button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Vou ✓' : full ? 'Espera' : 'Eu vou'}</button>${inscBtn(e, true)}</div>`}</div>`; };
-  return `<div class="seg"><button data-act="evtab" data-f="prova" class="${S.evTab === 'prova' ? 'on' : ''}">Provas</button><button data-act="evtab" data-f="trilha" class="${S.evTab === 'trilha' ? 'on' : ''}">Trilhas</button></div>` + notes() +
+  const chips = cityList.length > 1 ? `<div class="sugs" style="padding-bottom:4px"><button style="flex:none;white-space:nowrap" class="btn sm${S.evCity ? ' ghost' : ''}" data-act="evcity" data-f="">Todas as cidades</button>${cityList.map(c => `<button style="flex:none;white-space:nowrap" class="btn sm${S.evCity === c ? '' : ' ghost'}" data-act="evcity" data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
+  return `<div class="seg"><button data-act="evtab" data-f="prova" class="${S.evTab === 'prova' ? 'on' : ''}">Provas</button><button data-act="evtab" data-f="trilha" class="${S.evTab === 'trilha' ? 'on' : ''}">Trilhas</button></div>` + chips + notes() +
     (up.length ? `<h2 class="sec">Próximas ${S.evTab === 'trilha' ? 'trilhas' : 'provas'}</h2>${up.map(p => card(p, '')).join('')}` :
       emptyBox(`Nenhuma ${S.evTab === 'trilha' ? 'trilha' : 'prova'} marcada`, S.evTab === 'trilha' ? 'Organize um rolê: toque no + e escolha Trilha.' : 'Organizadores divulgam provas pelo botão +.', S.evTab === 'trilha' ? 'Marcar uma trilha' : 'Divulgar uma prova')) +
     (past.length ? `<h2 class="sec">Já aconteceram</h2>${past.map(p => card(p, ' past')).join('')}` : '');
@@ -458,6 +470,12 @@ function activity() {
     return `<div class="act"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(a.u)}">${av(a.u, 44)}</button><p><b>${esc(nm(a.u))}</b> ${esc(a.txt)} <small>${ago(a.t)}</small></p>
     ${a.f ? followBtn(a.u) : p ? `<button class="th" data-act="post" data-id="${esc(p.id)}">${im ? `<img class="th" ${src(im)} alt="">` : ''}</button>` : ''}</div>`; }).join('');
 }
+function folList(uid, mode) {
+  const ids = mode === 'seguidores' ? followers(uid).map(f => f.from) : following(uid).map(f => f.to);
+  const seg = `<div class="seg"><button data-act="folmode" data-f="seguidores" class="${mode === 'seguidores' ? 'on' : ''}">${followers(uid).length} seguidores</button><button data-act="folmode" data-f="seguindo" class="${mode === 'seguindo' ? 'on' : ''}">${following(uid).length} seguindo</button></div>`;
+  if (!ids.length) return seg + `<p class="note">${mode === 'seguidores' ? (uid === S.me ? 'Ninguém segue você ainda.' : 'Ninguém segue esta pessoa ainda.') : (uid === S.me ? 'Você ainda não segue ninguém.' : 'Esta pessoa ainda não segue ninguém.')}</p>`;
+  return seg + ids.map(u => `<div class="row"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 44)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b><small>${esc(sub2(u))}</small></button>${followBtn(u)}</div>`).join('');
+}
 function profile(uid) {
   if (!uid) return emptyBox('Entre para ter um perfil', 'Abra pelo link do Claude, logado.');
   const pr = prof(uid), own = uid === S.me, ps = S.posts.filter(p => p.author === uid);
@@ -465,7 +483,7 @@ function profile(uid) {
   const evIds = new Set(S.going.filter(g => g.user === uid).map(g => g.post));
   const list = tab === 'grid' ? ps : tab === 'ev' ? S.posts.filter(p => isEv(p) && (evIds.has(p.id) || p.author === uid)) : S.saves.filter(s => s.user === S.me).map(s => S.posts.find(p => p.id === s.post)).filter(Boolean);
   const meta = [pr.role === 'organizador' ? 'Organizador' : 'Competidor', pr.vehicle, pr.team, pr.number ? 'nº ' + pr.number : ''].filter(Boolean).join(' · ');
-  let out = `<div class="prof">${av(uid, 86)}<div class="cnts"><div><b>${ps.length}</b><span>posts</span></div><div><b>${followers(uid).length}</b><span>seguidores</span></div><div><b>${following(uid).length}</b><span>seguindo</span></div></div></div>
+  let out = `<div class="prof">${av(uid, 86)}<div class="cnts"><div><b>${ps.length}</b><span>posts</span></div><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguidores"><b>${followers(uid).length}</b><span>seguidores</span></button><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguindo"><b>${following(uid).length}</b><span>seguindo</span></button></div></div>
   <div class="bio"><h2>${esc(nm(uid))}${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}</h2><p class="m">${esc(meta)}</p>${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
   <div class="pbtns">${own ? (S.canWrite && pr.name ? `<button class="btn ghost" data-act="edit">${S.editing ? 'Fechar edição' : 'Editar perfil'}</button>` : '') : followBtn(uid, 'btn')}${recent().has(uid) ? `<button class="btn ghost" data-act="story" data-uid="${esc(uid)}">Ver story</button>` : ''}</div>`;
   if (own && S.editing) out += `<form class="form" id="pf">${!pr.name ? '<p class="note" style="margin:0">Complete seu perfil para começar. O nome é o que a turma vai ver.</p>' : ''}
@@ -510,7 +528,7 @@ const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.m
 function header() {
   const r = S.route;
   if (!S.me) return `<span class="logo">POEI<i>R</i>A</span>`;
-  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
+  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
   if (r.t === 'home') return `<span class="logo">POEI<i>R</i>A</span><button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>`;
   return `<span class="ttl">${r.t === 'explore' ? 'Explorar' : r.t === 'events' ? 'Provas e trilhas' : r.t === 'prof' ? esc(nm(r.uid)) : ''}</span>${r.t === 'prof' && r.uid === S.me ? `<button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>` : ''}`;
 }
@@ -528,6 +546,7 @@ function render() {
   const cars = [...document.querySelectorAll('.car')].map(c => [c.dataset.id, c.scrollLeft]);
   const r = S.route;
   $('#main').innerHTML = !CONFIG_OK ? setup() : !S.me ? (S.status === 'login' ? login() : '<p class="note">Carregando…</p>') : r.t === 'home' ? home() : r.t === 'explore' ? explore() : r.t === 'events' ? events() : r.t === 'act' ? activity() : r.t === 'prof' ? profile(r.uid) :
+    r.t === 'fol' ? folList(r.uid, r.m) :
     r.t === 'post' ? ((p => p ? postCard(p) : '<p class="note">Esta publicação foi removida.</p>')(S.posts.find(p => p.id === r.id))) : '';
   for (const [k, vals] of keep) { const f = [...document.querySelectorAll('#main form')].find(x => fk(x) === k); if (f) { vals.forEach(([n, v]) => { if (f.elements[n]) f.elements[n].value = v; }); if (ak && ak[0] === k && f.elements[ak[1]]) f.elements[ak[1]].focus({preventScroll: true}); } }
   const sf = $('#sf'); if (sf && !keep.some(k => k[0] === 'sf')) sf.elements.q.value = S.q;
@@ -545,11 +564,14 @@ document.addEventListener('scroll', e => { const c = e.target; if (c.classList &
 
 /* ---------- comments sheet ---------- */
 function renderC() {
+  const old = document.querySelector('.cedit input'), oldVal = old && S.editC === old.form.dataset.id ? old.value : null, hadFocus = old && document.activeElement === old;
   const p = S.posts.find(x => x.id === S.cpost); if (!p) { $('#csheet').hidden = true; S.cpost = null; return; }
   const cm = cmtsOf(p.id);
   $('#clist').innerHTML = (p.caption ? `<div class="cm">${av(p.author, 32)}<p><b>${esc(nm(p.author))}</b> ${esc(p.caption)}<small>${ago(p.created)}</small></p></div>` : '') +
-    (cm.length ? cm.map(c => `<div class="cm">${av(c.author, 32)}<p><b>${esc(nm(c.author))}</b> ${esc(c.text)}<small>${ago(c.created)}${c.author === S.me || S.canEdit ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="delc" data-id="${esc(c.id)}">Excluir</button>` : ''}</small></p></div>`).join('') : '<p class="note" style="margin:0">Nenhum comentário ainda. Comece a conversa.</p>');
+    (cm.length ? cm.map(c => `<div class="cm">${av(c.author, 32)}<p><b>${esc(nm(c.author))}</b> ${esc(c.text)}<small>${ago(c.created)}${c.edited ? ' · editado' : ''}${c.author === S.me ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="editc" data-id="${esc(c.id)}">Editar</button>` : ''}${c.author === S.me || S.canEdit ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="delc" data-id="${esc(c.id)}">Apagar</button>` : ''}</small>
+      ${S.editC === c.id ? `<form class="cform cedit" data-id="${esc(c.id)}" style="position:static"><input type="text" name="t" maxlength="500" value="${esc(c.text)}" autocomplete="off"><button class="btn sm">Salvar</button><button type="button" class="btn sm ghost" data-act="cancelc">Cancelar</button></form>` : ''}</p></div>`).join('') : '<p class="note" style="margin:0">Nenhum comentário ainda. Comece a conversa.</p>');
   $('#ccf').hidden = !S.canWrite;
+  const ne = document.querySelector('.cedit input'); if (ne && oldVal !== null) { ne.value = oldVal; if (hadFocus) ne.focus(); }
   loadImgs($('#clist'));
 }
 
@@ -585,6 +607,7 @@ function openSheet(kind) {
   $('#cf').reset(); $('#cthumbs').innerHTML = ''; $('#cmsg').textContent = '';
   const evs = S.posts.filter(isEv);
   $('#ctag').innerHTML = '<option value="">Marcar prova ou trilha (opcional)</option>' + evs.map(p => `<option value="${esc(p.id)}">${kindL(p.kind)}: ${esc(p.event.name)}</option>`).join('');
+  $('#ccity').innerHTML = '<option value="">Cidade</option>' + citiesAll().map(c => `<option>${esc(c)}</option>`).join('') + '<option value="__new">+ Cadastrar nova cidade</option>'; $('#cnewcity').hidden = true;
   syncKind(); $('#sheet').hidden = false;
 }
 function syncKind() {
@@ -594,6 +617,7 @@ function syncKind() {
   $('#cname').placeholder = S.kind === 'trilha' ? 'Nome da trilha' : 'Nome da prova';
   $('#cpick').textContent = S.files.length ? `${S.files.length} ${S.files.length === 1 ? 'foto escolhida' : 'fotos escolhidas'} · toque para trocar` : S.kind === 'foto' ? 'Escolher fotos (até 5)' : 'Fotos de capa (opcional)';
 }
+$('#ccity').addEventListener('change', e => { const n = e.target.value === '__new'; $('#cnewcity').hidden = !n; if (n) $('#cnewcity').focus(); });
 $('#cfile').addEventListener('change', e => {
   S.files = [...(e.target.files || [])].slice(0, 5);
   $('#cthumbs').innerHTML = ''; S.files.forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; $('#cthumbs').append(im); });
@@ -603,9 +627,10 @@ $('#cfile').addEventListener('change', e => {
 $('#cf').addEventListener('submit', async e => {
   e.preventDefault(); if (S.busy) return;
   const msg = $('#cmsg'), isE = S.kind !== 'foto';
-  const ev = isE ? {name: $('#cname').value.trim(), date: $('#cdate').value, time: $('#ctime').value, place: $('#cplace').value.trim(), km: Number($('#ckm').value) || 0, level: $('#clevel').value, vagas: S.kind === 'trilha' ? Number($('#cvagas').value) || 0 : 0, link: fixUrl($('#clink').value)} : null;
+  const ev = isE ? {name: $('#cname').value.trim(), date: $('#cdate').value, time: $('#ctime').value, city: $('#ccity').value === '__new' ? normCity($('#cnewcity').value) : $('#ccity').value, place: $('#cplace').value.trim(), km: Number($('#ckm').value) || 0, level: $('#clevel').value, vagas: S.kind === 'trilha' ? Number($('#cvagas').value) || 0 : 0, link: fixUrl($('#clink').value)} : null;
   if (!isE && !S.files.length) { msg.textContent = 'Escolha pelo menos uma foto.'; return; }
   if (isE && (!ev.name || !ev.date)) { msg.textContent = 'Informe pelo menos o nome e a data.'; return; }
+  if (isE && !ev.city) { msg.textContent = $('#ccity').value === '__new' ? 'Digite o nome da nova cidade.' : 'Escolha a cidade.'; return; }
   if (isE && ev.link === null) { msg.textContent = 'O link de inscrição não parece válido. Confira o endereço.'; return; }
   if (S.files.length && !S.assets) { msg.textContent = 'Seu acesso não permite enviar fotos. Peça ao dono para te convidar como Editor.'; return; }
   S.busy = true; $('#cgo').disabled = true;
@@ -689,7 +714,13 @@ document.addEventListener('click', async e => {
     case 'follow': if (need()) toggle('follows', S.me + '__' + uid, isFol(uid), {from: S.me, to: uid, created: Date.now()}); break;
     case 'report': render(); if (need()) { try { await S.db.collection('reports').add({post: id, by: S.me, created: Date.now()}); toast('Denúncia enviada aos moderadores'); } catch (er) { toast('Não foi possível denunciar.'); } } break;
     case 'del': render(); await delPost(id); break;
-    case 'delc': try { await S.db.doc('comments/' + id).delete(); } catch (er) {} break;
+    case 'delc': { const ok = t.dataset.ok === '1'; if (!ok) { t.dataset.ok = '1'; t.textContent = 'Toque de novo para apagar'; setTimeout(() => { if (t.isConnected) { t.dataset.ok = ''; t.textContent = 'Apagar'; } }, 3000); break; }
+      try { await S.db.doc('comments/' + id).delete(); toast('Comentário apagado'); } catch (er) { toast('Não foi possível apagar.'); } break; }
+    case 'editc': S.editC = id; renderC(); { const i = document.querySelector('.cedit input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } break;
+    case 'cancelc': S.editC = null; renderC(); break;
+    case 'fol': go({t: 'fol', uid, m: t.dataset.f}); break;
+    case 'folmode': S.route = {...S.route, m: t.dataset.f}; render(); break;
+    case 'evcity': S.evCity = t.dataset.f; render(); break;
     case 'dismiss': try { await S.db.doc('reports/' + id).delete(); } catch (er) {} break;
     default: render();
   }
@@ -699,6 +730,13 @@ document.addEventListener('input', e => { if (e.target.form && e.target.form.id 
 document.addEventListener('submit', async e => {
   const f = e.target;
   if (f.id === 'sf') { e.preventDefault(); return; }
+  if (f.classList.contains('cedit')) { e.preventDefault(); const id = f.dataset.id, c = S.comments.find(x => x.id === id), text = f.elements.t.value.trim();
+    if (!c || c.author !== S.me || !need()) return;
+    if (!text) { toast('O comentário não pode ficar vazio. Use Apagar.'); return; }
+    if (text === c.text) { S.editC = null; renderC(); return; }
+    try { await S.db.collection('comments').add({post: c.post, author: S.me, text, created: c.created, edited: true}); await S.db.doc('comments/' + id).delete(); S.editC = null; renderC(); toast('Comentário editado'); }
+    catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível editar.'); }
+    return; }
   if (f.classList.contains('lform')) { e.preventDefault(); const id = f.dataset.post, p = S.posts.find(x => x.id === id), link = fixUrl(f.elements.link.value);
     if (link === null) { toast('O link não parece válido. Confira o endereço.'); return; }
     if (!p || !p.event || !need()) return;
