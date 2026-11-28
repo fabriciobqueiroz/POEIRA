@@ -7,6 +7,7 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function admin() { return signed() && exists(/databases/$(database)/documents/admins/$(me())); }
     function data() { return request.resource.data; }
+    function org() { return admin() || exists(/databases/$(database)/documents/verified/$(me())); }
 
     match /admins/{uid} {
       allow read: if signed() && uid == me();
@@ -34,7 +35,7 @@ service cloud.firestore {
     match /posts/{id} {
       allow read: if signed();
       allow create: if signed() && data().author == me()
-        && (data().kind == 'foto' || (data().kind in ['prova', 'trilha'] && (admin() || exists(/databases/$(database)/documents/verified/$(me())))))
+        && (data().kind == 'foto' || (data().kind in ['prova', 'trilha', 'pista'] && org()))
         && data().imgs is list && data().imgs.size() <= 5
         && data().caption is string && data().caption.size() <= 1500;
       allow update: if signed() && resource.data.author == me() && data().author == me();
@@ -90,6 +91,14 @@ service cloud.firestore {
         && data().imgs is list && data().imgs.size() <= 5 && data().desc is string && data().desc.size() <= 1000;
       allow update: if signed() && resource.data.author == me() && data().author == me();
       allow delete: if signed() && (resource.data.author == me() || admin());
+    }
+
+    match /venues/{id} {
+      allow read: if signed();
+      allow create: if signed() && org() && data().owner == me() && data().name is string && data().name.size() > 0 && data().name.size() <= 60;
+      allow update: if signed() && (resource.data.owner == me() || admin()) && data().owner == resource.data.owner
+        && data().name is string && data().name.size() > 0 && data().name.size() <= 60;
+      allow delete: if signed() && (resource.data.owner == me() || admin());
     }
 
     match /teams/{id} {

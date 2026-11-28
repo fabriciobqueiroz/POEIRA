@@ -221,6 +221,13 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .chart i.a{background:var(--clay)}.chart i.t{background:light-dark(var(--mud),#c9a27e)}.chart i span{position:absolute;bottom:100%;left:50%;translate:-50% -2px;font-size:10px;font-style:normal;color:var(--soft)}
 .blab{display:flex;justify-content:space-between;padding:4px 14px 0;font-size:11.5px;color:var(--soft)}
 .hrow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;padding:4px 14px;font-size:14px}.hrow .tr{height:12px;background:var(--sand);border-radius:6px;overflow:hidden}.hrow .tr i{display:block;height:100%;background:var(--clay)}.hrow b{text-align:right;font-variant-numeric:tabular-nums}
+.promo{display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(90deg,#f2a64a,#e5672f);color:#1d0f05;font-weight:700}.promo span{font-size:22px}.promo small{display:block;font-weight:600;font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.03em}
+.vlink{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:var(--card);padding:8px 14px;text-align:left}.vlink b{flex:1}.vlink small{color:var(--soft)}
+.vcover{position:relative;aspect-ratio:16/9;background:var(--mud);overflow:hidden}.vcover img{width:100%;height:100%;object-fit:cover;display:block}.vcover::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#000c)}
+.vhead{position:absolute;left:14px;right:14px;bottom:12px;z-index:1;display:flex;gap:12px;align-items:flex-end;color:#fff}.vhead h2{margin:0;font:800 30px/1 var(--C)}.vhead p{margin:3px 0 0;opacity:.85;font-size:14px}
+.vinfo{margin:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.vinfo dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;padding:12px 14px;font-size:14.5px}.vinfo dt{color:var(--soft)}.vinfo dd{margin:0;white-space:pre-line}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end}.drow .dday{grid-column:1/3}.drow .x{grid-column:3;grid-row:1;border:0;background:none;font-size:18px;min-width:36px;min-height:44px;color:var(--soft)}
+.dpromo{grid-column:1/-1}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -271,6 +278,27 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <p class="msg" id="cmsg"></p>
 </form></div>
 
+<div class="sheet" id="vsheet" hidden><form class="sbox" id="vf">
+  <div class="grab"></div><h2 id="vftitle">Nova pista</h2>
+  <label class="avup"><span class="tlogo sm" id="vcoverprev">🏞️</span><span class="t" id="vcovertxt">Foto de capa da pista</span><input type="file" accept="image/*" id="vcover"></label>
+  <input type="text" id="vname" placeholder="Nome da pista (ex.: Pista do Barro)" maxlength="50">
+  <select id="vcity" aria-label="Cidade"></select>
+  <input type="text" id="vaddr" placeholder="Endereço ou referência (ex.: Estrada Municipal TNB-020, km 3)" maxlength="120">
+  <input type="text" id="vhours" placeholder="Horário (ex.: 14h às 18h)" maxlength="60">
+  <textarea id="vprices" placeholder="Valores (ex.: Carro R$ 50 · Moto R$ 30 · Quadri R$ 40)" maxlength="300"></textarea>
+  <textarea id="vrules" placeholder="Regras (ex.: capacete obrigatório, proibido bebida alcoólica…)" maxlength="400"></textarea>
+  <input type="tel" id="vwhats" placeholder="WhatsApp da pista" maxlength="20">
+  <div class="two"><button type="button" class="btn ghost" data-act="vclose">Cancelar</button><button class="btn" id="vgo">Salvar pista</button></div>
+  <p class="msg" id="vmsg"></p>
+</form></div>
+<div class="sheet" id="dsheet" hidden><form class="sbox" id="df">
+  <div class="grab"></div><h2>Abrir dias na agenda</h2>
+  <p style="margin:-6px 0 0;text-align:center;color:var(--soft)" id="dfsub"></p>
+  <div id="drows" style="display:grid;gap:12px"></div>
+  <button type="button" class="btn ghost" data-act="daddrow">+ Adicionar outro dia</button>
+  <div class="two"><button type="button" class="btn ghost" data-act="dclose">Cancelar</button><button class="btn" id="dgo">Publicar dias</button></div>
+  <p class="msg" id="dmsg"></p>
+</form></div>
 <div class="sheet" id="tsheet" hidden><form class="sbox" id="tf">
   <div class="grab"></div><h2 id="tftitle">Nova equipe</h2>
   <label class="avup"><span class="tlogo sm" id="tlogoprev">+</span><span class="t" id="tlogotxt">Logo da equipe (opcional)</span><input type="file" accept="image/*" id="tlogo"></label>
@@ -517,6 +545,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key = s => String(s).replace(/[^A-Za-z0-9_\-.~:@]/g, c => '+' + c.charCodeAt(0).toString(16));
 const blob = id => '/_blob/' + encodeURIComponent(id);
+const WD = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const ic = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const I = {
@@ -561,8 +590,8 @@ const pdate = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? null : 
 const dateBox = d => { const x = pdate(d); return `<div class="date"><b>${x ? x.getDate() : '?'}</b><span>${x ? MES[x.getMonth()] : ''}</span></div>`; };
 const fdate = d => { const x = pdate(d); return x ? x.toLocaleDateString('pt-BR', {weekday: 'short', day: 'numeric', month: 'short'}) : ''; };
 const imgsOf = p => Array.isArray(p.imgs) && p.imgs.length ? p.imgs : (p.img ? [p.img] : []);
-const isEv = p => (p.kind === 'prova' || p.kind === 'trilha') && p.event;
-const kindL = k => k === 'trilha' ? 'Trilha' : 'Prova';
+const isEv = p => (p.kind === 'prova' || p.kind === 'trilha' || p.kind === 'pista') && p.event;
+const kindL = k => k === 'trilha' ? 'Trilha' : k === 'pista' ? 'Pista aberta' : 'Prova';
 const likesOf = id => S.likes.filter(l => l.post === id);
 const liked = id => S.likes.some(l => l.post === id && l.user === S.me);
 const goingOf = id => S.going.filter(l => l.post === id);
@@ -610,6 +639,7 @@ function media(p) {
   if (imgs.length) return `<div class="media" data-dbl="${esc(p.id)}"><div class="car" data-id="${esc(p.id)}">${imgs.map(i => isVid(i) ? `<div class="vwrap" data-vid="${esc(i)}"><img ${src(vparse(i).poster)} alt="" draggable="false"><button class="vplay" data-act="vplay" aria-label="Reproduzir vídeo">▶</button></div>` : `<img ${src(i)} alt="" loading="lazy" draggable="false">`).join('')}</div>
     ${imgs.length > 1 ? `<span class="cnt">1/${imgs.length}</span><button class="cbtn l" data-act="cprev" aria-label="Anterior">‹</button><button class="cbtn r" data-act="cnext" aria-label="Próxima">›</button>` : ''}${b}</div>
     ${imgs.length > 1 ? `<div class="dots">${imgs.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`;
+  if (ev && p.kind === 'pista') { const v = venueOf(p), x = pdate(ev.date); return `<div class="media" data-dbl="${esc(p.id)}"><div class="poster" style="${v && v.cover ? '' : ''}position:relative;overflow:hidden">${v && v.cover ? `<img ${src(v.cover)} alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45">` : ''}<span class="kind" style="position:relative">🏁 Pista aberta</span><span class="big" style="position:relative">${x ? WD[x.getDay()] + ' · ' + x.getDate() + ' ' + MES[x.getMonth()].toUpperCase() : ''}</span><h2 style="position:relative">${esc(ev.name)}</h2><p style="position:relative">${esc([hrs(ev), ev.city].filter(Boolean).join(' · '))}</p>${ev.promo ? `<p style="position:relative;background:#e5672f;color:#fff;font-weight:700;padding:6px 12px;border-radius:8px">🔥 ${esc(ev.promo)}</p>` : ''}</div>${b}</div>`; }
   if (ev) { const x = pdate(ev.date); return `<div class="media" data-dbl="${esc(p.id)}"><div class="poster"><span class="kind">${kindL(p.kind)}</span><span class="big">${x ? x.getDate() + ' ' + MES[x.getMonth()].toUpperCase() : ''}${ev.time ? ' · ' + esc(ev.time) : ''}</span><h2>${esc(ev.name)}</h2><p>${[...evWhere(ev), ev.km ? ev.km + ' km de percurso' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p></div>${b}</div>`; }
   return '';
 }
@@ -793,6 +823,7 @@ async function deleteAccount(pass) {
   for (const f of (S.follows || []).filter(f => f.from === me || f.to === me)) await del('follows/' + f.id);
   for (const x of (S.seeking || []).filter(x => x.user === me)) await del('seeking/' + x.id);
   for (const a of (S.ads || []).filter(a => a.author === me)) { await del('ads/' + a.id); for (const im of a.imgs || []) await delImg(im); }
+  for (const v of (S.venues || []).filter(v => v.owner === me)) { await del('venues/' + v.id); await delImg(v.cover); }
   for (const t of (S.teams || []).filter(t => t.owner === me)) if (!teamMembers(t.id).some(x => x !== me)) { await del('teams/' + t.id); await delImg(t.logo); }
   await del('orgRequests/' + key(me)); await del('blocks/' + key(me));
   { const ids = [...Array(Math.min(400, (prof(me).days || 0) + 60))].map((_, i) => 'visits/' + dayKey(Date.now() - i * 864e5) + '__' + key(me)); for (let i = 0; i < ids.length; i += 25) await Promise.all(ids.slice(i, i + 25).map(del)); }
@@ -846,6 +877,33 @@ function panel() {
   <h2 class="sec">Mais engajados (30 dias)</h2>${top.length ? top.map(([u, sc], i) => `<div class="row"><b style="width:1.6em;text-align:right;color:var(--soft)">${i + 1}</b><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 38)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b><small>${posts.filter(x => x.author === u && x.created > since).length} publicações · ${cm.filter(x => x.author === u && x.created > since).length} comentários${prof(u).days ? ' · ' + prof(u).days + (prof(u).days === 1 ? ' dia' : ' dias') + ' de visita' : ''}</small></button></div>`).join('') : '<p class="note">Ainda sem movimento nos últimos 30 dias.</p>'}
   <p class="note" style="font-size:13px">"Ativos" = pessoas que abriram o app no dia. Os números de visitas começaram a ser registrados a partir desta versão.</p>`;
 }
+/* ---- pistas (encontros em pista local) ---- */
+const venueOf = p => p && p.event && p.event.venueId ? (S.venues || []).find(v => v.id === p.event.venueId) : null;
+const venueDays = id => S.posts.filter(p => p.kind === 'pista' && p.event && p.event.venueId === id).sort((a, b) => String(a.event.date + a.event.time).localeCompare(String(b.event.date + b.event.time)));
+const vlogo = (v, sm) => v && v.cover ? `<img class="tlogo${sm ? ' sm' : ''}" ${src(v.cover)} alt="">` : `<span class="tlogo${sm ? ' sm' : ''}">🏁</span>`;
+const hrs = e => e.time ? e.time + (e.endTime ? '–' + e.endTime : '') : '';
+function venueView(id) {
+  const v = (S.venues || []).find(x => x.id === id); if (!v) return '<p class="note">Esta pista foi removida.</p>';
+  const own = v.owner === S.me, today = dayKey(), days = venueDays(id), next = days.filter(p => p.event.date >= today), wa = waLink(v.whats);
+  const photos = S.posts.filter(x => !isEv(x) && imgsOf(x).length && days.includes(evOfTag(x)));
+  const fake = {event: {place: v.address, city: v.city, time: ''}};
+  return `<div class="vcover">${v.cover ? `<img ${src(v.cover)} alt="">` : ''}<div class="vhead"><div><h2>${esc(v.name)}</h2><p>🏁 Pista de off road · ${esc(v.city || '')}</p></div></div></div>
+  <div class="pbtns" style="padding-top:12px">${wa ? `<a class="btn wa" style="text-decoration:none;display:flex;align-items:center;justify-content:center" ${linkAttrs(wa + '?text=' + encodeURIComponent('Oi! Vi a ' + v.name + ' no Poeira.'))}>WhatsApp da pista</a>` : ''}${own || S.canEdit ? `<button class="btn ghost" data-act="vedit" data-id="${esc(id)}">Editar pista</button>` : ''}</div>
+  ${own ? `<div class="pbtns"><button class="btn" data-act="vdays" data-id="${esc(id)}">📅 Abrir dias na agenda</button></div>` : ''}
+  <div class="vinfo">${navBar(fake)}<dl>${v.hours ? `<dt>Horário</dt><dd>${esc(v.hours)}</dd>` : ''}${v.prices ? `<dt>Valores</dt><dd>${esc(v.prices)}</dd>` : ''}${v.rules ? `<dt>Regras</dt><dd>${esc(v.rules)}</dd>` : ''}</dl></div>
+  <h2 class="sec">Próximos dias abertos</h2>${next.length ? next.map(p => { const e = p.event, g = goingOf(p.id), on = isGoing(p.id);
+    return `<div class="ecard">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(fdate(e.date))}</h3>${cdTag(e.date)}<p>${esc(hrs(e))}</p>${e.promo ? `<p style="color:var(--clay);font-weight:700">🔥 ${esc(e.promo)}</p>` : ''}<p>${g.length} ${g.length === 1 ? 'vai' : 'vão'}</p></button><button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Vou ✓' : 'Eu vou'}</button></div>`; }).join('') : `<p class="note">${own ? 'Nenhum dia aberto. Toque em "Abrir dias na agenda".' : 'Nenhum dia aberto anunciado ainda.'}</p>`}
+  <h2 class="sec">Fotos na pista</h2>${photos.length ? `<div class="grid">${photos.map(tile).join('')}</div>` : '<p class="note">Quem for pode postar as fotos marcando o dia da pista.</p>'}`;
+}
+function openVenueSheet(v) {
+  if (!need()) return; S.vEdit = v ? v.id : null; S.vCover = null; $('#vf').reset(); $('#vmsg').textContent = ''; $('#vftitle').textContent = v ? 'Editar pista' : 'Nova pista';
+  $('#vcity').innerHTML = '<option value="">Cidade</option>' + citiesAll().map(c => `<option${v && v.city === c ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  for (const [k, f] of [['vname', 'name'], ['vaddr', 'address'], ['vhours', 'hours'], ['vprices', 'prices'], ['vrules', 'rules'], ['vwhats', 'whats']]) $('#' + k).value = v ? (v[f] || '') : (f === 'whats' ? prof(S.me).whats || '' : '');
+  $('#vcoverprev').outerHTML = v && v.cover ? `<img class="tlogo sm" id="vcoverprev" ${src(v.cover)} alt="">` : '<span class="tlogo sm" id="vcoverprev">🏞️</span>';
+  $('#vsheet').hidden = false; loadImgs($('#vsheet'));
+}
+function dayRow(d) { return `<div class="drow"><label class="fl dday">Dia<input type="date" name="d" value="${esc(d || '')}"></label><label class="fl">Início<input type="time" name="t1" value="14:00"></label><label class="fl">Fim<input type="time" name="t2" value="18:00"></label><button type="button" class="x" data-act="ddelrow" aria-label="Remover dia">✕</button><input class="dpromo" type="text" name="promo" maxlength="80" placeholder="Promoção do dia (opcional), ex.: 2ª volta grátis"></div>`; }
+function openDaysSheet(v) { S.dVenue = v.id; $('#df').reset(); $('#dmsg').textContent = ''; $('#dfsub').textContent = v.name; $('#drows').innerHTML = dayRow('') + dayRow(''); $('#dsheet').hidden = false; }
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
 /* Inscrições ficam abertas até 24 h antes do horário da prova (sem horário: 24 h antes do início do dia). */
@@ -862,6 +920,11 @@ const inscBtn = (ev, sm) => {
 function evStrip(p) {
   const ev = p.event, g = goingOf(p.id), on = isGoing(p.id), full = ev.vagas > 0 && g.length >= ev.vagas && !on;
   const lbl = on ? (p.kind === 'trilha' ? 'Vou ✓' : 'Eu vou ✓') : full ? 'Lista de espera' : (p.kind === 'trilha' ? 'Quero ir' : 'Eu vou');
+  if (p.kind === 'pista') { const v = venueOf(p);
+    return `<div class="evs">${dateBox(ev.date)}<div class="info"><h3>${esc(ev.name)}</h3><p>${esc(fdate(ev.date) + (hrs(ev) ? ' · ' + hrs(ev) : ''))}${cdTag(ev.date)}</p><p>${esc(ev.city || '')}</p>
+    <p>${g.length ? `<span class="stack">${g.slice(0, 3).map(x => av(x.user, 22)).join('')}</span> ` : ''}${g.length} ${g.length === 1 ? 'vai' : 'vão'}</p></div><button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Eu vou ✓' : 'Eu vou'}</button></div>
+    ${ev.promo ? `<div class="promo"><span>🔥</span><div><small>Promoção do dia</small>${esc(ev.promo)}</div></div>` : ''}
+    ${v ? `<button class="vlink" data-act="venue" data-id="${esc(v.id)}">${vlogo(v, true)}<span style="flex:1"><b style="display:block">${esc(v.name)}</b><small>${esc([v.prices ? v.prices.split(/\n|·/)[0].trim() : '', 'ver valores, regras e agenda'].filter(Boolean).join(' · '))}</small></span><span style="color:var(--soft)">›</span></button>` : ''}`; }
   return `<div class="evs">${dateBox(ev.date)}<div class="info"><h3>${esc(ev.name)}</h3><p>${esc(fdate(ev.date) + (ev.time ? ' · ' + ev.time : ''))}${cdTag(ev.date)}</p>
   <p>${[ev.city || ev.place, ev.km ? ev.km + ' km' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p>
   <p>${g.length ? `<span class="stack">${g.slice(0, 3).map(x => av(x.user, 22)).join('')}</span> ` : ''}${ev.vagas > 0 ? vagasTxt(g.length, ev.vagas) : `${g.length} ${g.length === 1 ? 'confirmado' : 'confirmados'}`}</p></div>
@@ -884,8 +947,8 @@ function postCard(p) {
   ${ev ? navBar(p) : ''}
   ${ev ? wxBar(p) : ''}
   ${ev && p.kind === 'prova' ? seekBar(p) : ''}
-  ${ev && resOf(p.event).length ? `<button class="resb" data-act="results" data-id="${esc(p.id)}">📄 Resultados (${resOf(p.event).length} ${resOf(p.event).length === 1 ? 'arquivo' : 'arquivos'})</button>` : ev && p.author === S.me && dLeft(p.event.date) !== null && dLeft(p.event.date) <= 0 ? `<button class="resb" data-act="addres" data-id="${esc(p.id)}">📄 Publicar resultados (PDF)</button>` : ''}
-  ${ev ? ((n) => `<button class="albumb" data-act="album" data-id="${esc(p.id)}">${I.tag.replace('<svg', '<svg width="16" height="16" fill="currentColor"')} Álbum ${p.kind === 'trilha' ? 'da trilha' : 'da prova'}<span>${n ? n + (n === 1 ? ' foto' : ' fotos') + ' ›' : 'adicione a primeira foto ›'}</span></button>`)(albumOf(p.id).length) : ''}
+  ${ev && resOf(p.event).length ? `<button class="resb" data-act="results" data-id="${esc(p.id)}">📄 Resultados (${resOf(p.event).length} ${resOf(p.event).length === 1 ? 'arquivo' : 'arquivos'})</button>` : ev && p.kind !== 'pista' && p.author === S.me && dLeft(p.event.date) !== null && dLeft(p.event.date) <= 0 ? `<button class="resb" data-act="addres" data-id="${esc(p.id)}">📄 Publicar resultados (PDF)</button>` : ''}
+  ${ev ? ((n) => `<button class="albumb" data-act="album" data-id="${esc(p.id)}">${I.tag.replace('<svg', '<svg width="16" height="16" fill="currentColor"')} Álbum ${p.kind === 'trilha' ? 'da trilha' : p.kind === 'pista' ? 'do dia' : 'da prova'}<span>${n ? n + (n === 1 ? ' foto' : ' fotos') + ' ›' : 'adicione a primeira foto ›'}</span></button>`)(albumOf(p.id).length) : ''}
   <div class="acts"><button class="ib${liked(p.id) ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}" aria-label="Curtir">${I.heart}</button>
     <button class="ib" data-act="cmt" data-id="${esc(p.id)}" aria-label="Comentar">${I.chat}</button><span class="sp"></span>
     <button class="ib" data-act="share" data-id="${esc(p.id)}" aria-label="Compartilhar no WhatsApp">${I.share}</button>
@@ -946,6 +1009,8 @@ function explore() {
   const nAds = adsVisible().filter(a => !a.sold).length;
   out += `<button class="banner2" data-act="ads"><span class="e">🛒</span><span><b>Classificados</b><small>Peças, pneus, acessórios e veículos${nAds ? ` · ${nAds} ${nAds === 1 ? 'anúncio' : 'anúncios'}` : ''}</small></span><span style="margin-left:auto;font-size:20px">›</span></button>`;
   const tms = (S.teams || []).slice().sort((a, b) => teamMembers(b.id).length - teamMembers(a.id).length);
+  const vs = S.venues || [];
+  if (vs.length || canEv()) out += `<h2 class="sec">Pistas</h2><div class="teams">${vs.map(v => `<button class="teamc" data-act="venue" data-id="${esc(v.id)}">${vlogo(v)}<span>${esc(v.name)}</span></button>`).join('')}${canEv() ? `<button class="teamc" data-act="vnew"><span class="tlogo" style="background:var(--sand);color:var(--ink)">+</span><span>Cadastrar pista</span></button>` : ''}</div>`;
   out += `<h2 class="sec">Equipes</h2><div class="teams">${tms.map(t => `<button class="teamc" data-act="team" data-id="${esc(t.id)}">${tlogo(t)}<span>${esc(t.name)}</span></button>`).join('')}<button class="teamc" data-act="tnew"><span class="tlogo" style="background:var(--sand);color:var(--ink)">+</span><span>Criar equipe</span></button></div>`;
   const sg = sugCards(); if (sg) out += `<h2 class="sec">Pilotos e organizadores</h2>${sg}`;
   return out + (list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : '<p class="note">Nenhuma publicação aqui ainda.</p>');
@@ -957,13 +1022,13 @@ function events() {
   const ev = allEv.filter(p => !S.evCity || cityOf(p.event) === S.evCity).sort((a, b) => String(a.event.date + a.event.time).localeCompare(String(b.event.date + b.event.time)));
   const up = ev.filter(p => (pdate(p.event.date) || today) >= today), past = ev.filter(p => !up.includes(p)).reverse();
   const card = (p, cls) => { const g = goingOf(p.id), on = isGoing(p.id), e = p.event, full = e.vagas > 0 && g.length >= e.vagas, ph = S.posts.filter(x => !isEv(x) && evOfTag(x) === p).length;
-    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3>${cls ? (resOf(e).length ? '<span class="cd past">Resultados</span>' : '') : cdTag(e.date)}<p>${[e.time, ...evWhere(e)].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
+    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3>${cls ? (resOf(e).length ? '<span class="cd past">Resultados</span>' : '') : cdTag(e.date)}<p>${[p.kind === 'pista' ? hrs(e) : e.time, ...(p.kind === 'pista' ? [e.city] : evWhere(e))].filter(Boolean).map(esc).join(' · ')}</p>${e.promo ? `<p style="color:var(--clay);font-weight:700">🔥 ${esc(e.promo)}</p>` : ''}<p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
       <p>${g.length ? `<span class="stack">${g.slice(0, 4).map(x => av(x.user, 22)).join('')}</span> ` : ''}${e.vagas > 0 ? `<span class="${full ? 'full' : ''}">${vagasTxt(g.length, e.vagas)}${full && g.length <= e.vagas ? ' · lotada' : ''}</span>` : g.length + (g.length === 1 ? ' vai' : ' vão')}</p></button>
       ${cls ? '' : `<div style="display:grid;justify-items:end;gap:4px">`}${cls ? '' : `<button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Vou ✓' : full ? 'Espera' : 'Eu vou'}</button>${inscBtn(e, true)}</div>`}</div>`; };
   const chips = cityList.length > 1 ? `<div class="sugs" style="padding-bottom:4px"><button style="flex:none;white-space:nowrap" class="btn sm${S.evCity ? ' ghost' : ''}" data-act="evcity" data-f="">Todas as cidades</button>${cityList.map(c => `<button style="flex:none;white-space:nowrap" class="btn sm${S.evCity === c ? '' : ' ghost'}" data-act="evcity" data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
-  return `<div class="seg"><button data-act="evtab" data-f="prova" class="${S.evTab === 'prova' ? 'on' : ''}">Provas</button><button data-act="evtab" data-f="trilha" class="${S.evTab === 'trilha' ? 'on' : ''}">Trilhas</button></div>` + chips + notes() +
-    (up.length ? `<h2 class="sec">Próximas ${S.evTab === 'trilha' ? 'trilhas' : 'provas'}</h2>${up.map(p => card(p, '')).join('')}` :
-      emptyBox(`Nenhuma ${S.evTab === 'trilha' ? 'trilha' : 'prova'} marcada`, S.evTab === 'trilha' ? 'Organize um rolê: toque no + e escolha Trilha.' : 'Organizadores divulgam provas pelo botão +.', canEv() ? (S.evTab === 'trilha' ? 'Marcar uma trilha' : 'Divulgar uma prova') : '')) + (!canEv() ? `<p class="note">${S.myReq ? 'Seu pedido para divulgar provas e trilhas está com o administrador.' : 'Organiza provas ou trilhas? <button class="lnk" style="color:var(--clay)" data-act="askorg">Peça autorização para divulgar</button>'}</p>` : '') +
+  return `<div class="seg"><button data-act="evtab" data-f="prova" class="${S.evTab === 'prova' ? 'on' : ''}">Provas</button><button data-act="evtab" data-f="trilha" class="${S.evTab === 'trilha' ? 'on' : ''}">Trilhas</button><button data-act="evtab" data-f="pista" class="${S.evTab === 'pista' ? 'on' : ''}">Pistas</button></div>` + chips + notes() +
+    (up.length ? `<h2 class="sec">${S.evTab === 'trilha' ? 'Próximas trilhas' : S.evTab === 'pista' ? 'Próximos dias de pista' : 'Próximas provas'}</h2>${up.map(p => card(p, '')).join('')}` :
+      S.evTab === 'pista' ? emptyBox('Nenhuma pista aberta', 'Donos de pista anunciam os dias abertos pela página da pista.', '') : emptyBox(`Nenhuma ${S.evTab === 'trilha' ? 'trilha' : 'prova'} marcada`, S.evTab === 'trilha' ? 'Organize um rolê: toque no + e escolha Trilha.' : 'Organizadores divulgam provas pelo botão +.', canEv() ? (S.evTab === 'trilha' ? 'Marcar uma trilha' : 'Divulgar uma prova') : '')) + (!canEv() ? `<p class="note">${S.myReq ? 'Seu pedido para divulgar provas, trilhas e pistas está com o administrador.' : 'Organiza provas ou trilhas? <button class="lnk" style="color:var(--clay)" data-act="askorg">Peça autorização para divulgar</button>'}</p>` : '') +
     (past.length ? `<h2 class="sec">Já aconteceram</h2>${past.map(p => card(p, ' past')).join('')}` : '');
 }
 function activity() {
@@ -1005,7 +1070,7 @@ function profile(uid) {
   const list = tab === 'grid' ? ps : tab === 'tag' ? S.posts.filter(p => (p.people || []).includes(uid)) : tab === 'ev' ? S.posts.filter(p => isEv(p) && (evIds.has(p.id) || p.author === uid)) : S.saves.filter(s => s.user === S.me).map(s => S.posts.find(p => p.id === s.post)).filter(Boolean);
   const meta = [roleTxt(pr.role), pr.vehicle, teamOf(uid) ? '' : pr.team, pr.number ? 'nº ' + pr.number : ''].filter(Boolean).join(' · ');
   let out = `<div class="prof">${av(uid, 86)}<div class="cnts"><div><b>${ps.length}</b><span>posts</span></div><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguidores"><b>${followers(uid).length}</b><span>seguidores</span></button><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguindo"><b>${following(uid).length}</b><span>seguindo</span></button></div></div>
-  <div class="bio"><h2>${esc(nm(uid))}${seal(uid)}${orgBadge(uid)}</h2>${isVer(uid) ? '<p class="m">Organizador autorizado: pode divulgar provas e trilhas</p>' : ''}<p class="m">${esc(meta)}</p>${teamOf(uid) ? `<button class="tagb" style="margin:4px 0 0" data-act="team" data-id="${esc(teamOf(uid).id)}">${tlogo(teamOf(uid), true).replace('tlogo sm', 'tlogo sm" style="width:22px;height:22px;border-radius:6px;font-size:12px')} Equipe ${esc(teamOf(uid).name)} ›</button>` : ''}${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
+  <div class="bio"><h2>${esc(nm(uid))}${seal(uid)}${orgBadge(uid)}</h2>${isVer(uid) ? '<p class="m">Organizador autorizado: pode divulgar provas, trilhas e pistas</p>' : ''}<p class="m">${esc(meta)}</p>${teamOf(uid) ? `<button class="tagb" style="margin:4px 0 0" data-act="team" data-id="${esc(teamOf(uid).id)}">${tlogo(teamOf(uid), true).replace('tlogo sm', 'tlogo sm" style="width:22px;height:22px;border-radius:6px;font-size:12px')} Equipe ${esc(teamOf(uid).name)} ›</button>` : ''}${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
   ${S.canEdit ? `<div class="pbtns"><button class="btn ghost" data-act="verify" data-uid="${esc(uid)}">${isVer(uid) ? 'Remover autorização de organizador' : 'Autorizar como organizador (selo + provas e trilhas)'}</button></div>` : ''}
   ${!own && isBlocked(uid) ? `<p class="note">Você bloqueou esta pessoa. As publicações, comentários e anúncios dela não aparecem para você.</p><div class="pbtns"><button class="btn" data-act="unblock" data-uid="${esc(uid)}">Desbloquear</button></div>` : ''}
   <div class="pbtns">${own ? (S.canWrite && pr.name ? `<button class="btn ghost" data-act="edit">${S.editing ? 'Fechar edição' : 'Editar perfil'}</button>` : '') : followBtn(uid, 'btn')}${recent().has(uid) ? `<button class="btn ghost" data-act="story" data-uid="${esc(uid)}">Ver story</button>` : ''}</div>`;
@@ -1013,7 +1078,7 @@ function profile(uid) {
     <label>Nome<input type="text" name="name" maxlength="50" required value="${esc(pr.name || S.authName)}"></label>
     <label class="avup">${S.pfAv ? `<img class="av" style="--s:56px" src="${S.pfAv.url}" alt="">` : av(uid, 56)}<span class="t">${S.pfAv ? 'Nova foto escolhida · toque para trocar' : 'Trocar foto de perfil'}</span><input type="file" accept="image/*" name="avatar"></label>
     <label>Eu sou<select name="role"><option value="competidor">Competidor</option><option value="organizador"${pr.role === 'organizador' ? ' selected' : ''}>Organizador</option><option value="ambos"${pr.role === 'ambos' ? ' selected' : ''}>Competidor e organizador</option></select></label>
-    ${(pr.role === 'organizador' || pr.role === 'ambos') && !isVer(uid) && !S.canEdit ? `<p class="note" style="margin:0">Para divulgar provas e trilhas é preciso autorização do administrador. ${S.myReq ? 'Seu pedido já foi enviado.' : `<button type="button" class="lnk" style="color:var(--clay)" data-act="askorg">Pedir autorização</button>`}</p>` : ''}
+    ${(pr.role === 'organizador' || pr.role === 'ambos') && !isVer(uid) && !S.canEdit ? `<p class="note" style="margin:0">Para divulgar provas, trilhas e pistas é preciso autorização do administrador. ${S.myReq ? 'Seu pedido já foi enviado.' : `<button type="button" class="lnk" style="color:var(--clay)" data-act="askorg">Pedir autorização</button>`}</p>` : ''}
     <label>Bio<textarea name="bio" maxlength="200" placeholder="Conte um pouco sobre você e seu rolê">${esc(pr.bio)}</textarea></label>
     <label>Veículo<input type="text" name="vehicle" maxlength="50" placeholder="Ex.: Troller T4, CRF 250F" value="${esc(pr.vehicle)}"></label>
     <div class="two"><label>Equipe<select name="teamId"><option value="">Sem equipe</option>${(S.teams || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(t => `<option value="${esc(t.id)}"${pr.teamId === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}<option value="__new">+ Criar nova equipe</option></select></label><label>Número<input type="text" name="number" maxlength="5" inputmode="numeric" value="${esc(pr.number)}"></label></div>
@@ -1042,7 +1107,7 @@ function profile(uid) {
   if (own && S.canEdit) out += `<div class="pbtns" style="margin-top:12px"><button class="btn" data-act="panel">📊 Painel do app</button></div>`;
   if (own && S.canEdit) {
     const rep = S.reports.filter(r => r.kind !== 'ad').map(r => ({r, p: S.posts.find(p => p.id === r.post)})), repAds = S.reports.filter(r => r.kind === 'ad').map(r => ({r, a: (S.ads || []).find(a => a.id === r.post)}));
-    out += `<h2 class="sec">Pedidos de organizador</h2>` + ((S.orgReqs || []).filter(q => !isVer(q.uid)).length ? S.orgReqs.filter(q => !isVer(q.uid)).map(q => `<div class="rep"><b>${esc(nm(q.uid))}</b> (${esc(roleTxt(prof(q.uid).role))}) pediu autorização para divulgar provas e trilhas.<div><button class="btn sm" data-act="prof" data-uid="${esc(q.uid)}">Ver perfil</button><button class="btn sm" data-act="approve" data-uid="${esc(q.uid)}">Autorizar</button><button class="btn sm ghost" data-act="deny" data-uid="${esc(q.uid)}">Recusar</button></div></div>`).join('') : '<p class="note">Nenhum pedido pendente.</p>');
+    out += `<h2 class="sec">Pedidos de organizador</h2>` + ((S.orgReqs || []).filter(q => !isVer(q.uid)).length ? S.orgReqs.filter(q => !isVer(q.uid)).map(q => `<div class="rep"><b>${esc(nm(q.uid))}</b> (${esc(roleTxt(prof(q.uid).role))}) pediu autorização para divulgar provas, trilhas e pistas.<div><button class="btn sm" data-act="prof" data-uid="${esc(q.uid)}">Ver perfil</button><button class="btn sm" data-act="approve" data-uid="${esc(q.uid)}">Autorizar</button><button class="btn sm ghost" data-act="deny" data-uid="${esc(q.uid)}">Recusar</button></div></div>`).join('') : '<p class="note">Nenhum pedido pendente.</p>');
     out += `<h2 class="sec">Moderação</h2>` + (rep.length ? rep.map(({r, p}) => `<div class="rep"><b>${esc(nm(r.by))}</b> denunciou ${p ? `a publicação de <b>${esc(nm(p.author))}</b>: “${esc((p.caption || (p.event && p.event.name) || 'sem legenda').slice(0, 80))}”` : 'uma publicação já removida'}
       <div>${p ? `<button class="btn sm" data-act="post" data-id="${esc(p.id)}">Ver</button><button class="btn sm" data-act="del" data-id="${esc(p.id)}">Remover</button>` : ''}<button class="btn sm ghost" data-act="dismiss" data-id="${esc(r.id)}">Ignorar</button></div></div>`).join('') : '<p class="note">Nenhuma denúncia pendente.</p>');
     if (repAds.length) out += `<h2 class="sec">Anúncios denunciados</h2>` + repAds.map(({r, a}) => `<div class="rep"><b>${esc(nm(r.by))}</b> denunciou ${a ? `o anúncio <b>${esc(a.title)}</b> de ${esc(nm(a.author))}` : 'um anúncio já removido'}<div>${a ? `<button class="btn sm" data-act="ad" data-id="${esc(a.id)}">Ver</button><button class="btn sm" data-act="addel" data-id="${esc(a.id)}">Remover</button>` : ''}<button class="btn sm ghost" data-act="dismiss" data-id="${esc(r.id)}">Ignorar</button></div></div>`).join('');
@@ -1071,7 +1136,7 @@ const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.m
 function header() {
   const r = S.route;
   if (!S.me) return `<span class="logo">POEI<i>R</i>A</span>`;
-  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'album' ? 'Álbum' : r.t === 'ads' ? 'Classificados' : r.t === 'team' ? 'Equipe' : r.t === 'panel' ? 'Painel' : r.t === 'ad' ? 'Anúncio' : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
+  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'album' ? 'Álbum' : r.t === 'ads' ? 'Classificados' : r.t === 'team' ? 'Equipe' : r.t === 'venue' ? 'Pista' : r.t === 'panel' ? 'Painel' : r.t === 'ad' ? 'Anúncio' : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
   if (r.t === 'home') return `<span class="logo">POEI<i>R</i>A</span><button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>`;
   return `<span class="ttl">${r.t === 'explore' ? 'Explorar' : r.t === 'events' ? 'Provas e trilhas' : r.t === 'prof' ? esc(nm(r.uid)) : ''}</span>${r.t === 'prof' && r.uid === S.me ? `<button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>` : ''}`;
 }
@@ -1094,6 +1159,7 @@ function render() {
     r.t === 'album' ? album(r.id) :
     r.t === 'ads' ? adsView() :
     r.t === 'team' ? teamView(r.id) :
+    r.t === 'venue' ? venueView(r.id) :
     r.t === 'panel' ? panel() :
     r.t === 'ad' ? adView(r.id) :
     r.t === 'post' ? ((p => p ? postCard(p) : '<p class="note">Esta publicação foi removida.</p>')(S.posts.find(p => p.id === r.id))) : '';
@@ -1171,7 +1237,7 @@ function syncKind() {
   const f = $('#cf'); f.classList.toggle('isev', S.kind !== 'foto'); f.classList.toggle('istrilha', S.kind === 'trilha');
   document.querySelectorAll('.kseg button').forEach(b => { b.classList.toggle('on', b.dataset.k === S.kind); b.hidden = b.dataset.k !== 'foto' && !canEv(); });
   $('.kseg').style.display = canEv() ? '' : 'none';
-  const on = $('#orgnote'); on.hidden = canEv(); if (!canEv()) on.innerHTML = S.myReq ? 'Seu pedido para divulgar provas e trilhas está com o administrador.' : 'Quer divulgar provas e trilhas? <button type="button" class="lnk" style="color:var(--clay)" data-act="askorg">Peça autorização</button>';
+  const on = $('#orgnote'); on.hidden = canEv(); if (!canEv()) on.innerHTML = S.myReq ? 'Seu pedido para divulgar provas, trilhas e pistas está com o administrador.' : 'Quer divulgar provas, trilhas e pistas? <button type="button" class="lnk" style="color:var(--clay)" data-act="askorg">Peça autorização</button>';
   $('#ctag').hidden = S.kind !== 'foto'; $('#cpeoplebox').hidden = S.kind !== 'foto';
   $('#cname').placeholder = S.kind === 'trilha' ? 'Nome da trilha' : 'Nome da prova';
   $('#cpick').textContent = S.video ? '1 vídeo escolhido · toque para trocar' : S.files.length ? `${S.files.length} ${S.files.length === 1 ? 'foto escolhida' : 'fotos escolhidas'} · toque para trocar` : S.kind === 'foto' ? 'Escolher fotos (até 5) ou um vídeo (até 15 s)' : 'Fotos de capa ou vídeo (opcional)';
@@ -1180,6 +1246,35 @@ document.addEventListener('change', e => {
   const el = e.target; if (!el.form || el.form.id !== 'pf' || el.type !== 'file') return;
   const f = el.files && el.files[0]; if (!f) return; const v = {file: f, url: URL.createObjectURL(f)};
   if (el.name === 'avatar') S.pfAv = v; else if (el.name === 'carphoto') S.pfCar = v; render();
+});
+$('#vcover').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; S.vCover = f; const im = document.createElement('img'); im.className = 'tlogo sm'; im.id = 'vcoverprev'; im.src = URL.createObjectURL(f); $('#vcoverprev').replaceWith(im); $('#vcovertxt').textContent = 'Capa escolhida · toque para trocar'; });
+$('#vf').addEventListener('submit', async e => {
+  e.preventDefault(); if (S.busy) return; const msg = $('#vmsg'), g2 = k => $('#' + k).value.trim();
+  const data = {name: g2('vname').replace(/\s+/g, ' '), city: $('#vcity').value, address: g2('vaddr'), hours: g2('vhours'), prices: g2('vprices'), rules: g2('vrules'), whats: g2('vwhats')};
+  if (!data.name) { msg.textContent = 'Dê um nome para a pista.'; return; }
+  if (!data.city) { msg.textContent = 'Escolha a cidade.'; return; }
+  S.busy = true; $('#vgo').disabled = true;
+  try {
+    const old = S.vEdit ? (S.venues || []).find(v => v.id === S.vEdit) : null;
+    data.cover = old ? old.cover || '' : ''; if (S.vCover) { msg.textContent = 'Enviando foto…'; data.cover = (await S.assets.upload(await shrink(S.vCover, 1280))).id; }
+    if (old) { await S.db.doc('venues/' + old.id).update(data); toast('Pista atualizada'); }
+    else { const ref = await S.db.collection('venues').add(Object.assign(data, {owner: S.me, created: Date.now()})); toast('Pista cadastrada!'); go({t: 'venue', id: ref.id}); }
+    $('#vsheet').hidden = true;
+  } catch (er) { msg.textContent = er && /permission/.test(er.code || '') ? 'Falta publicar as regras novas do Firebase.' : 'Não foi possível salvar a pista.'; }
+  finally { S.busy = false; $('#vgo').disabled = false; }
+});
+$('#df').addEventListener('submit', async e => {
+  e.preventDefault(); if (S.busy) return; const msg = $('#dmsg'), v = (S.venues || []).find(x => x.id === S.dVenue); if (!v) return;
+  const rows = [...document.querySelectorAll('#drows .drow')].map(r => ({date: r.querySelector('[name=d]').value, time: r.querySelector('[name=t1]').value, endTime: r.querySelector('[name=t2]').value, promo: r.querySelector('[name=promo]').value.trim()})).filter(r => r.date);
+  if (!rows.length) { msg.textContent = 'Escolha pelo menos um dia.'; return; }
+  S.busy = true; $('#dgo').disabled = true;
+  try {
+    for (let i = 0; i < rows.length; i++) { const r = rows[i]; msg.textContent = `Publicando ${i + 1} de ${rows.length}…`;
+      await S.db.collection('posts').add({author: S.me, created: Date.now() + i, kind: 'pista', caption: '', mentions: [], people: [], imgs: [], tagId: '', tag: '',
+        event: {name: v.name, venueId: v.id, date: r.date, time: r.time, endTime: r.endTime, promo: r.promo, city: v.city, place: v.address || '', km: 0, level: '', vagas: 0}}); }
+    $('#dsheet').hidden = true; toast(rows.length === 1 ? 'Dia aberto publicado!' : `${rows.length} dias publicados!`);
+  } catch (er) { msg.textContent = er && /permission/.test(er.code || '') ? 'Falta publicar as regras novas do Firebase.' : 'Não foi possível publicar.'; }
+  finally { S.busy = false; $('#dgo').disabled = false; }
 });
 $('#tlogo').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; S.tLogo = f; const im = document.createElement('img'); im.className = 'tlogo sm'; im.id = 'tlogoprev'; im.src = URL.createObjectURL(f); $('#tlogoprev').replaceWith(im); $('#tlogotxt').textContent = 'Logo escolhida · toque para trocar'; });
 $('#tf').addEventListener('submit', async e => {
@@ -1395,6 +1490,14 @@ document.addEventListener('click', async e => {
     case 'unblock': try { await setBlocks((S.blocks || []).filter(x => x !== uid)); toast('Desbloqueado'); } catch (er) { toast('Não foi possível desbloquear.'); } break;
     case 'editcap': S.editCap = S.editCap === id ? null : id; S.menu = null; render(); { const f = document.getElementById('cap-' + id); if (f) f.elements.caption.focus(); } break;
     case 'panel': go({t: 'panel'}); break;
+    case 'venue': go({t: 'venue', id}); break;
+    case 'vnew': openVenueSheet(null); break;
+    case 'vedit': openVenueSheet((S.venues || []).find(x => x.id === id)); break;
+    case 'vclose': $('#vsheet').hidden = true; break;
+    case 'vdays': { const v = (S.venues || []).find(x => x.id === id); if (v) openDaysSheet(v); break; }
+    case 'dclose': $('#dsheet').hidden = true; break;
+    case 'daddrow': $('#drows').insertAdjacentHTML('beforeend', dayRow('')); break;
+    case 'ddelrow': { const r2 = t.closest('.drow'); if ($('#drows').children.length > 1) r2.remove(); break; }
     case 'team': go({t: 'team', id}); break;
     case 'tnew': openTeamSheet(null); break;
     case 'tedit': openTeamSheet((S.teams || []).find(x => x.id === id)); break;
@@ -1533,6 +1636,7 @@ if (auth) {
     unsubs.push(sub(db.collection('blocks').where('owner', '==', u.uid).limit(1), d => { S.blocks = (d[0] && d[0].uids) || []; applyBlocks(); }, true));
     unsubs.push(sub(db.collection('ads').orderBy('created', 'desc').limit(300), d => { S.ads = d; }, true));
     unsubs.push(sub(db.collection('teams').limit(300), d => { S.teams = d; }, true));
+    unsubs.push(sub(db.collection('venues').limit(200), d => { S.venues = d; }, true));
     unsubs.push(sub(db.collection('seeking').limit(1000), d => { S.seeking = d; }, true));
     unsubs.push(sub(db.collection('verified').limit(500), d => { S.verified = {}; d.forEach(x => { if (x.uid) S.verified[x.uid] = true; }); }, true));
     if (S.canEdit) unsubs.push(sub(db.collection('visits').where('day', '>=', dayKey(Date.now() - 30 * 864e5)).limit(10000), d => { S.visits = d; }, true));
