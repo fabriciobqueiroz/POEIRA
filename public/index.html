@@ -252,7 +252,7 @@ function qry(path, cons) {
     limit: n => qry(path, [...cons, limit(n)]),
     where: (f, op, v) => qry(path, [...cons, where(f, op, v)]),
     add: d => addDoc(collection(fs, path), d),
-    onSnapshot: (next, err) => onSnapshot(query(collection(fs, path), ...cons), s => next(wrapSnap(s)), err)
+    onSnapshot: (next, err) => onSnapshot(query(collection(fs, path), ...cons), {includeMetadataChanges: true}, s => next(wrapSnap(s)), err)
   };
 }
 const mkDb = () => ({
@@ -541,7 +541,7 @@ const followBtn = (uid, cls = 'btn sm') => uid === S.me || !S.me ? '' : isFol(ui
 const sugCards = () => { const ps = people().filter(u => !isFol(u)); return ps.length ? `<div class="sugs">${ps.slice(0, 12).map(u => `<div class="sug"><button class="ib" style="border:0;padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 64)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b></button><small>${esc(sub2(u))}</small>${followBtn(u)}</div>`).join('')}</div>` : ''; };
 const emptyBox = (h, p, btn) => `<div class="empty">${hills}<h2>${h}</h2><p>${p}</p>${btn && S.canWrite ? `<button class="btn" data-act="new">${btn}</button>` : ''}</div>`;
 const notes = () => (S.status === 'denied' ? '<p class="note">O banco de dados recusou a leitura. Confira se as regras do Firestore foram publicadas (veja o LEIA-ME).</p>' : '') +
-  (S.status === 'slow' ? '<p class="note">Não consegui falar com o servidor ainda. Os posts podem estar desatualizados.</p>' : '') +
+  (S.status === 'slow' ? '<p class="note">Sem conexão com o servidor agora. Mostrando o que já tinha carregado; o app atualiza sozinho quando a internet voltar.</p>' : '') +
   '';
 
 /* ---------- views ---------- */
@@ -957,6 +957,8 @@ function sub(q, fn) {
     er => { done = true; clearTimeout(tm); if (er && er.code === 'permission-denied') { S.status = 'denied'; render(); } });
 }
 let unsubs = [];
+const recheck = () => { if (S.status === 'slow' && navigator.onLine !== false) { S.status = 'ok'; render(); } };
+window.addEventListener('online', recheck);
 if (auth) {
   S.db = mkDb(); S.assets = mkAssets();
   onAuthStateChanged(auth, async u => {
