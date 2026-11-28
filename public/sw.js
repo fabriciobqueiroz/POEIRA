@@ -1,5 +1,5 @@
 // Guarda o app para abrir com sinal fraco, mas sempre busca a versão nova na internet primeiro.
-const CACHE = 'poeira-v17';
+const CACHE = 'poeira-v18';
 const SHELL = ['./', './index.html', './privacidade.html', './excluir-conta.html', './firebase-config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

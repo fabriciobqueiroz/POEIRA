@@ -141,7 +141,8 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 .sheet{position:fixed;inset:0;z-index:9;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
 .sbox{background:var(--card);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px}
-.grab{width:40px;height:5px;border-radius:9px;background:var(--line);justify-self:center}
+.sbox{touch-action:pan-y;will-change:transform}.sbox.drag{transition:none}.sbox.back{transition:transform .2s ease}
+.grab{cursor:grab;padding:8px 0;margin:-8px auto 0;box-sizing:content-box;background-clip:content-box;width:40px;height:5px;border-radius:9px;background:var(--line);justify-self:center}
 .sbox h2{margin:0;font:800 24px var(--C);text-align:center}
 .kseg{margin:0}
 .pick{display:grid;place-items:center;border:2px dashed var(--line);border-radius:14px;min-height:110px;position:relative;color:var(--soft);font-weight:700;text-align:center;padding:10px}
@@ -1090,6 +1091,7 @@ async function shrink(f, max = 1600) {
 }
 function renderChips() { const c = $('#cchips'); if (c) c.innerHTML = (S.people || []).map(u => `<button type="button" data-act="untag" data-uid="${esc(u)}">${esc(prof(u).name || 'Piloto')} ✕</button>`).join(''); }
 function openSheet(kind, tagEvent) {
+  $('#cf').style.transform = '';
   if (!need()) return;
   S.kind = kind || 'foto'; S.files = []; S.video = null; S.people = []; renderChips();
   $('#cf').reset(); $('#cthumbs').innerHTML = ''; $('#cmsg').textContent = '';
@@ -1237,6 +1239,29 @@ document.addEventListener('pointerdown', e => {
     el.value = el.value.slice(0, MB.start) + '@' + n + ' ' + el.value.slice(c); const pos = MB.start + n.length + 2; el.focus(); try { el.setSelectionRange(pos, pos); } catch (er) {} hideMB(); return; }
   if (!e.target.closest('#mbox')) hideMB();
 }, true);
+
+/* ---------- arrastar para baixo fecha os painéis ---------- */
+function closeSheet(sh) { sh.hidden = true; const b = sh.querySelector('.sbox'); if (b) { b.style.transform = ''; b.classList.remove('drag', 'back'); } if (sh.id === 'csheet') S.cpost = null; hideMB(); }
+{
+  let box = null, sheet = null, y0 = 0, dy = 0, t0 = 0, active = false, fromGrab = false;
+  document.addEventListener('touchstart', e => {
+    const b = e.target.closest('.sheet .sbox'); if (!b) return;
+    if (e.target.closest('input,textarea,select,video,.car,.thumbs')) return;
+    box = b; sheet = b.closest('.sheet'); y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); active = false; fromGrab = !!e.target.closest('.grab, h2');
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (!box) return; const d = e.touches[0].clientY - y0;
+    if (!active) { if (d > 8 && (fromGrab || box.scrollTop <= 0)) { active = true; box.classList.add('drag'); } else if (Math.abs(d) > 8) { box = null; return; } else return; }
+    dy = Math.max(0, d); box.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault();
+  }, {passive: false});
+  document.addEventListener('touchend', () => {
+    if (!box) return; const b = box, sh = sheet, fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.5; box = null;
+    if (!active) return; b.classList.remove('drag');
+    if (dy > Math.min(140, b.offsetHeight * 0.25) || fast) { b.classList.add('back'); b.style.transform = `translateY(${b.offsetHeight}px)`; setTimeout(() => closeSheet(sh), 180); }
+    else { b.classList.add('back'); b.style.transform = ''; setTimeout(() => b.classList.remove('back'), 220); }
+  });
+  document.addEventListener('click', e => { if (e.target.closest('.sheet .grab')) closeSheet(e.target.closest('.sheet')); });
+}
 
 /* ---------- writes ---------- */
 async function toggle(col, id, on, data) { const ref = S.db.doc(col + '/' + key(id)); try { if (on) await ref.delete(); else await ref.set(data); } catch (e) { toast('Não deu certo, tente de novo.'); } }
