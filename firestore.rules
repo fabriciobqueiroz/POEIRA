@@ -51,7 +51,15 @@ service cloud.firestore {
     match /comments/{id} {
       allow read: if signed();
       allow create: if signed() && data().author == me() && data().text is string && data().text.size() <= 500;
+      allow update: if signed() && resource.data.author == me() && data().author == me() && data().post == resource.data.post
+        && data().text is string && data().text.size() <= 500;
       allow delete: if signed() && (resource.data.author == me() || admin());
+    }
+
+    match /clikes/{id} {
+      allow read: if signed();
+      allow create: if signed() && data().user == me() && id == data().c + '__' + me();
+      allow delete: if signed() && (resource.data.user == me() || admin());
     }
 
     match /likes/{id} {

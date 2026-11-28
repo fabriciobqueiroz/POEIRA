@@ -232,6 +232,23 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
 .cform{display:flex;gap:8px;position:sticky;bottom:0;background:var(--card);padding-top:6px}
+.xhd{display:flex;align-items:center;justify-content:space-between;gap:8px}.xhd h2{margin:0}
+.xsort{border:0;background:none;color:var(--soft);font-weight:700;font-size:14px;min-height:40px;padding:0 4px}
+#clist.x{gap:0;padding:0}
+.xop{display:flex;gap:10px;padding:10px 0 12px;border-bottom:1px solid var(--line)}.xop p{margin:2px 0 0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.xc{display:flex;gap:10px;padding:12px 0 2px;position:relative}.xc + .xc.root,.xc.root{border-top:1px solid var(--line)}.xc.root:first-of-type{border-top:0}
+.xc .xl{display:flex;flex-direction:column;align-items:center;flex:none}.xc .xl .ln{flex:1;width:2px;background:var(--line);margin-top:4px;border-radius:2px}
+.xc .xb{flex:1;min-width:0}.xc .xn{display:flex;align-items:baseline;gap:4px;font-size:15px;min-width:0}
+.xc .xn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}.xc .xn small{color:var(--soft);font-size:14px;white-space:nowrap}
+.xc .xt{margin:1px 0 0;font-size:15.5px;line-height:1.38;overflow-wrap:anywhere}.xc .xto{color:var(--soft);font-size:13.5px;margin:1px 0 0}
+.xc .xto button{color:var(--clay);font-weight:600}
+.xa{display:flex;gap:26px;margin:4px 0 6px;color:var(--soft)}.xa button{display:flex;align-items:center;gap:5px;border:0;background:none;color:inherit;font-size:14px;min-height:36px;padding:0;font-weight:600}
+.xa svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}.xa .on{color:#f91880}.xa .on svg{fill:#f91880;stroke:#f91880}.xa .xm{margin-left:auto}
+.xc.xr{padding-top:8px}.xmore{border:0;background:none;color:var(--clay);font-weight:600;font-size:14px;padding:2px 0 10px 50px;min-height:34px}
+.xrep{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--soft);padding:6px 2px 0}.xrep b{color:var(--clay)}.xrep button{margin-left:auto;border:0;background:none;color:var(--soft);font-size:16px;min-width:36px;min-height:32px}
+.xform{align-items:center;padding:8px 0 4px}.xform input{border-radius:999px !important;padding-left:16px;min-width:0;flex:1}.xform .btn{flex:none}.xform #cme{flex:none;display:flex}
+.xmenu{display:flex;gap:14px;font-size:13px;padding:0 0 8px}.xmenu button{border:0;background:none;font-weight:600;color:var(--soft);min-height:32px}
+.xmenu .dg{color:#e5484d}
 .story{position:fixed;inset:0;z-index:12;background:#000;color:#fff;display:flex;justify-content:center}
 .story[hidden]{display:none}
 .sw{position:relative;width:100%;max-width:520px;height:100%;display:flex;flex-direction:column}
@@ -322,9 +339,10 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 </form></div>
 <div class="sheet" id="ssheet" hidden><div class="sbox" id="sbox"></div></div>
 <div class="sheet" id="csheet" hidden><div class="sbox">
-  <div class="grab"></div><h2>Comentários</h2>
+  <div class="grab"></div><div class="xhd"><h2>Comentários</h2><button type="button" class="xsort" data-act="csort" id="csort"></button></div>
   <div class="clist" id="clist"></div>
-  <form class="cform" id="ccf"><input type="text" name="t" placeholder="Comente… use @ para marcar alguém" maxlength="500" autocomplete="off"><button class="btn">Publicar</button></form>
+  <div class="xrep" id="xrep" hidden></div>
+  <form class="cform xform" id="ccf"><span id="cme"></span><input type="text" name="t" placeholder="Postar sua resposta" maxlength="500" autocomplete="off"><button class="btn sm">Postar</button></form>
 </div></div>
 
 <div class="story" id="story" hidden><div class="sw">
@@ -597,6 +615,8 @@ const liked = id => S.likes.some(l => l.post === id && l.user === S.me);
 const goingOf = id => S.going.filter(l => l.post === id);
 const isGoing = id => S.going.some(l => l.post === id && l.user === S.me);
 const cmtsOf = id => S.comments.filter(c => c.post === id);
+const clikesOf = id => (S.clikes || []).filter(l => l.c === id);
+const cliked = id => (S.clikes || []).some(l => l.c === id && l.user === S.me);
 const isBlocked = u => !!(S.blocks && S.blocks.includes(u));
 function applyBlocks() {
   const raw = S.raw || {}; const seen = new Set();
@@ -819,7 +839,7 @@ async function deleteAccount(pass) {
   for (let i = 0; i < mine.length; i++) { msg(`Apagando publicações… ${i + 1} de ${mine.length}`); await delPost(mine[i].id); }
   msg('Apagando comentários, curtidas e o resto…');
   for (const c of (S.raw && S.raw.comments || S.comments).filter(c => c.author === me)) await del('comments/' + c.id);
-  for (const col of ['likes', 'going', 'saves']) for (const x of (S[col] || []).filter(x => x.user === me)) await del(col + '/' + x.id);
+  for (const col of ['likes', 'going', 'saves', 'clikes']) for (const x of (S[col] || []).filter(x => x.user === me)) await del(col + '/' + x.id);
   for (const f of (S.follows || []).filter(f => f.from === me || f.to === me)) await del('follows/' + f.id);
   for (const x of (S.seeking || []).filter(x => x.user === me)) await del('seeking/' + x.id);
   for (const a of (S.ads || []).filter(a => a.author === me)) { await del('ads/' + a.id); for (const im of a.imgs || []) await delImg(im); }
@@ -1187,13 +1207,33 @@ document.addEventListener('scroll', e => { const c = e.target; if (c.classList &
 function renderC() {
   const old = document.querySelector('.cedit input'), oldVal = old && S.editC === old.form.dataset.id ? old.value : null, hadFocus = old && document.activeElement === old;
   const p = S.posts.find(x => x.id === S.cpost); if (!p) { $('#csheet').hidden = true; S.cpost = null; return; }
-  const cm = cmtsOf(p.id);
-  $('#clist').innerHTML = (p.caption ? `<div class="cm">${av(p.author, 32)}<p><b>${esc(nm(p.author))}</b> ${rich(p.caption, p.mentions)}<small>${ago(p.created)}</small></p></div>` : '') +
-    (cm.length ? cm.map(c => `<div class="cm">${av(c.author, 32)}<p><b>${esc(nm(c.author))}</b> ${rich(c.text, c.mentions)}<small>${ago(c.created)}${c.edited ? ' · editado' : ''}${c.author === S.me ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="editc" data-id="${esc(c.id)}">Editar</button>` : ''}${c.author === S.me || S.canEdit ? ` · <button class="lnk" style="font-weight:600;color:var(--soft);font-size:12px" data-act="delc" data-id="${esc(c.id)}">Apagar</button>` : ''}</small>
-      ${S.editC === c.id ? `<form class="cform cedit" data-id="${esc(c.id)}" style="position:static"><input type="text" name="t" maxlength="500" value="${esc(c.text)}" autocomplete="off"><button class="btn sm">Salvar</button><button type="button" class="btn sm ghost" data-act="cancelc">Cancelar</button></form>` : ''}</p></div>`).join('') : '<p class="note" style="margin:0">Nenhum comentário ainda. Comece a conversa.</p>');
+  const cm = cmtsOf(p.id), ids = new Set(cm.map(c => c.id));
+  const rootOf = c => c.parent && ids.has(c.parent) ? c.parent : null;
+  const roots = cm.filter(c => !rootOf(c)), kids = id => cm.filter(c => rootOf(c) === id);
+  const score = c => clikesOf(c.id).length * 2 + kids(c.id).length * 3 + (c.author === p.author ? 1 : 0);
+  const rel = S.csort !== 'new';
+  const order = rel ? [...roots].sort((a, b) => score(b) - score(a) || a.created - b.created) : [...roots].sort((a, b) => b.created - a.created);
+  $('#csort').innerHTML = (rel ? 'Relevantes' : 'Mais recentes') + ' ⌄';
+  const hd = c => `<div class="xn"><b data-act="prof" data-uid="${esc(c.author)}">${esc(nm(c.author))}</b>${seal(c.author)}<small>· ${ago(c.created)}${c.edited ? ' · editado' : ''}</small></div>`;
+  const one = (c, cls, line, to) => { const lk = clikesOf(c.id), on = cliked(c.id), nk = cls === 'root' ? kids(c.id).length : 0, mine = c.author === S.me, canDel = mine || S.canEdit;
+    return `<div class="xc ${cls}" id="c-${esc(c.id)}"><div class="xl">${av(c.author, 40)}${line ? '<span class="ln"></span>' : ''}</div><div class="xb">${hd(c)}
+    ${to ? `<p class="xto">Respondendo a <button class="lnk" data-act="prof" data-uid="${esc(to)}">@${esc(nm(to))}</button></p>` : ''}
+    ${S.editC === c.id ? `<form class="cform cedit" data-id="${esc(c.id)}" style="position:static"><input type="text" name="t" maxlength="500" value="${esc(c.text)}" autocomplete="off"><button class="btn sm">Salvar</button><button type="button" class="btn sm ghost" data-act="cancelc">Cancelar</button></form>` : `<p class="xt">${rich(c.text, c.mentions)}</p>`}
+    <div class="xa"><button data-act="creply" data-id="${esc(c.id)}" aria-label="Responder">${I.chat}${nk || ''}</button><button class="${on ? 'on' : ''}" data-act="clike" data-id="${esc(c.id)}" aria-label="Curtir">${on ? HEARTFILL : I.heart}${lk.length || ''}</button>${mine || canDel ? `<button class="xm" data-act="cmenu" data-id="${esc(c.id)}" aria-label="Opções">${I.dots}</button>` : ''}</div>
+    ${S.cmenu === c.id ? `<div class="xmenu">${mine ? `<button data-act="editc" data-id="${esc(c.id)}">Editar</button>` : ''}${canDel ? `<button class="dg" data-act="delc" data-id="${esc(c.id)}">Apagar</button>` : ''}</div>` : ''}</div></div>`; };
+  const thread = r => { const ks = kids(r.id).sort((a, b) => a.created - b.created), open = S.copen && S.copen[r.id], show = open || ks.length <= 2 ? ks : ks.slice(0, 1);
+    return one(r, 'root', show.length > 0, null) + show.map((k, i) => one(k, 'xr', i < show.length - 1, k.replyTo && k.replyTo !== r.author ? k.replyTo : r.author)).join('') +
+      (show.length < ks.length ? `<button class="xmore" data-act="cmore" data-id="${esc(r.id)}">Mostrar mais ${ks.length - show.length} ${ks.length - show.length === 1 ? 'resposta' : 'respostas'}</button>` : ''); };
+  $('#clist').className = 'clist x';
+  $('#clist').innerHTML = (p.caption ? `<div class="xop">${av(p.author, 40)}<div style="flex:1;min-width:0"><div class="xn" style="display:flex;gap:4px"><b>${esc(nm(p.author))}</b>${seal(p.author)}<small style="color:var(--soft)">· ${ago(p.created)}</small></div><p>${rich(p.caption, p.mentions)}</p></div></div>` : '') +
+    (order.length ? order.map(thread).join('') : '<p class="note" style="margin:14px 0">Nenhum comentário ainda. Comece a conversa.</p>');
+  const rp = S.creply && cm.find(c => c.id === S.creply);
+  $('#xrep').hidden = !rp; if (rp) $('#xrep').innerHTML = `Respondendo a <b>@${esc(nm(rp.author))}</b><button type="button" data-act="cnoreply" aria-label="Cancelar resposta">✕</button>`;
+  $('#ccf').elements.t.placeholder = rp ? 'Postar sua resposta' : 'Escreva um comentário';
+  $('#cme').innerHTML = S.me ? av(S.me, 32) : '';
   $('#ccf').hidden = !S.canWrite;
   const ne = document.querySelector('.cedit input'); if (ne && oldVal !== null) { ne.value = oldVal; if (hadFocus) ne.focus(); }
-  loadImgs($('#clist'));
+  loadImgs($('#clist')); loadImgs($('#ccf'));
 }
 
 /* ---------- stories ---------- */
@@ -1552,7 +1592,13 @@ document.addEventListener('click', async e => {
     case 'sclose': closeStory(); break;
     case 'sprof': closeStory(); go({t: 'prof', uid}); break;
     case 'cprev': case 'cnext': { const c = t.closest('.media').querySelector('.car'); c.scrollBy({left: (a === 'cnext' ? 1 : -1) * c.clientWidth, behavior: 'smooth'}); break; }
-    case 'cmt': S.cpost = id; renderC(); $('#csheet').hidden = false; break;
+    case 'cmt': S.cpost = id; S.creply = null; S.cmenu = null; S.copen = {}; renderC(); $('#csheet').hidden = false; break;
+    case 'csort': S.csort = S.csort === 'new' ? 'rel' : 'new'; renderC(); break;
+    case 'clike': if (need()) toggle('clikes', id + '__' + S.me, cliked(id), {c: id, post: S.cpost, user: S.me, created: Date.now()}); break;
+    case 'creply': if (need()) { S.creply = id; renderC(); const i = $('#ccf').elements.t; i.focus(); } break;
+    case 'cnoreply': S.creply = null; renderC(); break;
+    case 'cmore': S.copen = Object.assign(S.copen || {}, {[id]: true}); renderC(); break;
+    case 'cmenu': S.cmenu = S.cmenu === id ? null : id; renderC(); break;
     case 'like': if (need()) like(id); break;
     case 'save': if (need()) toggle('saves', id + '__' + S.me, saved(id), {post: id, user: S.me, created: Date.now()}).then(() => toast(saved(id) ? 'Salvo no seu perfil' : 'Removido dos salvos')); break;
     case 'going': if (need()) { const p = S.posts.find(x => x.id === id), on = isGoing(id), g = goingOf(id).length;
@@ -1562,8 +1608,8 @@ document.addEventListener('click', async e => {
     case 'report': render(); if (need()) { try { await S.db.collection('reports').add({post: id, by: S.me, created: Date.now()}); toast('Denúncia enviada aos moderadores'); } catch (er) { toast('Não foi possível denunciar.'); } } break;
     case 'del': render(); await delPost(id); break;
     case 'delc': { const ok = t.dataset.ok === '1'; if (!ok) { t.dataset.ok = '1'; t.textContent = 'Toque de novo para apagar'; setTimeout(() => { if (t.isConnected) { t.dataset.ok = ''; t.textContent = 'Apagar'; } }, 3000); break; }
-      try { await S.db.doc('comments/' + id).delete(); toast('Comentário apagado'); } catch (er) { toast('Não foi possível apagar.'); } break; }
-    case 'editc': S.editC = id; renderC(); { const i = document.querySelector('.cedit input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } break;
+      try { await S.db.doc('comments/' + id).delete(); for (const k of S.comments.filter(x => x.parent === id && (x.author === S.me || S.canEdit))) { try { await S.db.doc('comments/' + k.id).delete(); } catch (e2) {} } S.cmenu = null; toast('Comentário apagado'); } catch (er) { toast('Não foi possível apagar.'); } break; }
+    case 'editc': S.editC = id; S.cmenu = null; renderC(); { const i = document.querySelector('.cedit input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } break;
     case 'cancelc': S.editC = null; renderC(); break;
     case 'fol': go({t: 'fol', uid, m: t.dataset.f}); break;
     case 'folmode': S.route = {...S.route, m: t.dataset.f}; render(); break;
@@ -1587,7 +1633,7 @@ document.addEventListener('submit', async e => {
     if (!c || c.author !== S.me || !need()) return;
     if (!text) { toast('O comentário não pode ficar vazio. Use Apagar.'); return; }
     if (text === c.text) { S.editC = null; renderC(); return; }
-    try { await S.db.collection('comments').add({post: c.post, author: S.me, text, mentions: findMentions(text), created: c.created, edited: true}); await S.db.doc('comments/' + id).delete(); S.editC = null; renderC(); toast('Comentário editado'); }
+    try { await S.db.doc('comments/' + id).set((({id: _i, ...rest}) => Object.assign(rest, {text, mentions: findMentions(text), edited: true}))(c)); S.editC = null; renderC(); toast('Comentário editado'); }
     catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível editar.'); }
     return; }
   if (f.classList.contains('lform')) { e.preventDefault(); const id = f.dataset.post, p = S.posts.find(x => x.id === id), link = fixUrl(f.elements.link.value);
@@ -1599,7 +1645,10 @@ document.addEventListener('submit', async e => {
   if (f.id === 'lf') { e.preventDefault(); const [em, pw] = lfVals(); signInWithEmailAndPassword(auth, em, pw).catch(lmsg); return; }
   if (f.id === 'ccf') {
     e.preventDefault(); const inp = f.elements.t, text = inp.value.trim(); if (!text || !need() || !S.cpost) return; inp.value = '';
-    try { await S.db.collection('comments').add({post: S.cpost, author: S.me, text, mentions: findMentions(text), created: Date.now()}); } catch (er) { inp.value = text; toast('Comentário não enviado.'); }
+    const rp = S.creply && S.comments.find(c => c.id === S.creply), root = rp ? (rp.parent && S.comments.some(c => c.id === rp.parent) ? rp.parent : rp.id) : '';
+    const doc = {post: S.cpost, author: S.me, text, mentions: findMentions(text), created: Date.now()}; if (rp) { doc.parent = root; doc.replyTo = rp.author; S.copen = Object.assign(S.copen || {}, {[root]: true}); }
+    S.creply = null;
+    try { await S.db.collection('comments').add(doc); } catch (er) { inp.value = text; toast('Comentário não enviado.'); }
   } else if (f.id === 'pf') {
     e.preventDefault(); if (!need()) return; const v = n => f.elements[n].value.trim(), pr = prof(S.me);
     try { let avatar = pr.avatar || ''; const file = S.pfAv && S.pfAv.file;
@@ -1636,6 +1685,7 @@ if (auth) {
     for (const c of ['likes', 'going', 'follows']) unsubs.push(sub(db.collection(c).limit(2000), d => S[c] = d));
     unsubs.push(sub(db.collection('saves').where('user', '==', u.uid).limit(1000), d => S.saves = d));
     unsubs.push(sub(db.collection('comments').orderBy('created', 'asc').limit(2000), d => { S.raw = S.raw || {}; S.raw.comments = d; applyBlocks(); }));
+    unsubs.push(sub(db.collection('clikes').limit(5000), d => { S.clikes = d; }, true));
     unsubs.push(sub(db.collection('blocks').where('owner', '==', u.uid).limit(1), d => { S.blocks = (d[0] && d[0].uids) || []; applyBlocks(); }, true));
     unsubs.push(sub(db.collection('ads').orderBy('created', 'desc').limit(300), d => { S.ads = d; }, true));
     unsubs.push(sub(db.collection('teams').limit(300), d => { S.teams = d; }, true));
