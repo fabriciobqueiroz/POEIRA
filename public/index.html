@@ -151,6 +151,7 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 .pf{display:none;gap:10px}.isev .pf{display:grid}.tf{display:none}.istrilha .tf{display:block}
 .pw{position:relative}.pw input{padding-right:52px}.pw .eye{position:absolute;right:2px;top:50%;translate:0 -50%;min-width:44px;min-height:44px;border:0;background:none;color:var(--soft);font-weight:700;font-size:13px}
 .insc{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--clay);color:#fff;font-weight:700;text-decoration:none;min-height:46px;padding:10px 16px;font-size:16px}
+.insc small{font-weight:600;font-size:12.5px;opacity:.9;margin-left:2px}.insc.closed{background:var(--sand);color:var(--soft);cursor:default}
 .insc.sm{display:inline-flex;min-height:34px;padding:6px 12px;font-size:13.5px;border-radius:99px;margin-top:6px}
 .lform{display:flex;gap:8px;padding:10px 12px;background:var(--sand)}
 .mbox{position:fixed;z-index:30;left:12px;right:12px;max-width:536px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0004;overflow:hidden}
@@ -795,7 +796,17 @@ async function deleteAccount(pass) {
 }
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
-const inscBtn = (ev, sm) => ev.link && /^https?:\/\//i.test(ev.link) ? `<a class="insc${sm ? ' sm' : ''}" ${linkAttrs(ev.link)}>${sm ? 'Inscrição' : 'Fazer inscrição'} ↗</a>` : '';
+/* Inscrições ficam abertas até 24 h antes do horário da prova (sem horário: 24 h antes do início do dia). */
+const evStart = ev => { const d = new Date(ev.date + 'T' + (/^\d{2}:\d{2}$/.test(ev.time || '') ? ev.time : '00:00')); return isNaN(d) ? null : d; };
+const inscDeadline = ev => { const d = evStart(ev); return d ? new Date(d.getTime() - 24 * 3600e3) : null; };
+const inscOpen = ev => { const d = inscDeadline(ev); return !d || Date.now() < d.getTime(); };
+const fDeadline = d => d.toLocaleDateString('pt-BR', {weekday: 'short', day: 'numeric', month: 'short'}) + ' às ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+const inscBtn = (ev, sm) => {
+  if (!(ev.link && /^https?:\/\//i.test(ev.link))) return '';
+  if (!inscOpen(ev)) return sm ? '<span class="insc sm closed">Inscrições encerradas</span>' : '<span class="insc closed">Inscrições encerradas</span>';
+  const dl = inscDeadline(ev), soon = dl && dl.getTime() - Date.now() < 3 * 864e5;
+  return `<a class="insc${sm ? ' sm' : ''}" ${linkAttrs(ev.link)}>${sm ? 'Inscrição' : 'Fazer inscrição'} ↗${!sm && dl ? `<small>${soon ? 'Últimos dias · ' : ''}até ${esc(fDeadline(dl))}</small>` : ''}</a>`;
+};
 function evStrip(p) {
   const ev = p.event, g = goingOf(p.id), on = isGoing(p.id), full = ev.vagas > 0 && g.length >= ev.vagas && !on;
   const lbl = on ? (p.kind === 'trilha' ? 'Vou ✓' : 'Eu vou ✓') : full ? 'Lista de espera' : (p.kind === 'trilha' ? 'Quero ir' : 'Eu vou');
