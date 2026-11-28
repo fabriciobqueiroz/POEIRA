@@ -77,6 +77,13 @@ service cloud.firestore {
       allow delete: if signed() && resource.data.from == me();
     }
 
+    match /seeking/{id} {
+      allow read: if signed();
+      allow create, update: if signed() && data().user == me() && id == data().post + '__' + me()
+        && data().role in ['piloto', 'navegador'] && data().note is string && data().note.size() <= 140;
+      allow delete: if signed() && (resource.data.user == me() || admin());
+    }
+
     match /reports/{id} {
       allow create: if signed() && data().by == me();
       allow read, delete: if admin();
