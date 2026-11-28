@@ -13,6 +13,11 @@ service cloud.firestore {
       allow write: if false; // crie pelo console do Firebase
     }
 
+    match /verified/{uid} {
+      allow read: if signed();
+      allow write: if admin();
+    }
+
     match /profiles/{uid} {
       allow read: if signed();
       allow create, update: if signed() && uid == me() && data().uid == me()

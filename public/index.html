@@ -166,6 +166,19 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .chips2{display:flex;flex-wrap:wrap;gap:6px}.chips2 button{border:0;border-radius:99px;background:var(--sand);padding:6px 10px;font-weight:600;font-size:14px;min-height:34px}
 .albumb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:var(--sand);padding:10px 14px;font-weight:700;min-height:46px;text-align:left}.albumb span{color:var(--soft);font-weight:600}
 .ahead{padding:14px}.ahead h2{margin:0;font:800 28px/1.05 var(--C)}.ahead p{margin:4px 0 0;color:var(--soft)}
+.vf{display:inline-block;width:15px;height:15px;margin-left:4px;vertical-align:-2px}
+.cd{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--clay);color:#fff;margin-left:6px;vertical-align:2px}.cd.past{background:var(--line);color:var(--soft)}
+.today{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:12px 14px 0;border:0;border-radius:14px;padding:12px 14px;background:var(--clay);color:#fff;text-align:left}
+.today b{display:block;font:800 22px/1.05 var(--C)}.today small{opacity:.9}.today .big{font:800 15px var(--C);background:#fff3;border-radius:8px;padding:4px 8px;white-space:nowrap}
+.garage{margin:0 14px 12px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.garage img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--sand)}
+.garage div{padding:10px 14px}.garage h3{margin:0;font:800 22px/1.1 var(--C)}.garage dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:6px 0 0;font-size:14px}.garage dt{color:var(--soft)}.garage dd{margin:0;overflow-wrap:anywhere}
+.resb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;background:var(--mud);color:#f6ead8;font-weight:700;min-height:46px;border-top:1px solid #0003}
+.pdfv{position:fixed;inset:0;z-index:14;background:#2b2b2b;display:flex;flex-direction:column}.pdfv[hidden]{display:none}
+.pdfv header{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 6px 6px 14px;background:var(--mud);color:#f6ead8}
+.pdfv header b{flex:1;font:800 18px var(--C);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdfv header a{color:#f6ead8;font-weight:700;font-size:14px;padding:8px}
+.pdfv .pages{flex:1;overflow:auto;padding:10px;display:grid;gap:10px;justify-items:center;align-content:start}.pdfv canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px #0006}
+.pdfv .pmsg{color:#ddd;text-align:center;padding:30px}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -228,6 +241,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <div class="scap" id="scap"></div>
 </div></div>
 <div class="mbox" id="mbox" hidden></div>
+<div class="pdfv" id="pdfv" hidden><header><b id="pdft">Resultados</b><a id="pdfdl" hidden>Baixar</a><button class="ib" style="color:#f6ead8" data-act="pdfclose" aria-label="Fechar">✕</button></header><div class="pages" id="pdfpages"></div></div>
+<input type="file" accept="application/pdf,.pdf" id="resfile" hidden>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
@@ -336,6 +351,30 @@ async function encodeVideo(file, onp, pre) {
     if (blob.size > 6000000) throw {code: 'video-big'};
     return {blob, mime: /mp4/.test(recType) ? 'mp4' : 'webm', poster};
   } finally { v.pause(); v.remove(); URL.revokeObjectURL(url); try { actx && actx.close(); } catch (e) {} }
+}
+async function uploadChunks(buf, onp) {
+  const me = auth.currentUser.uid, ids = [], n = Math.ceil(buf.length / VCHUNK);
+  for (let i = 0; i < n; i++) { onp && onp(i + 1, n); const d = await addDoc(collection(fs, 'images'), {data: 'b64:' + b64of(buf.subarray(i * VCHUNK, (i + 1) * VCHUNK)), owner: me, created: Date.now(), part: i}); ids.push(d.id); }
+  return ids;
+}
+async function readChunks(ids) { const parts = []; for (const id of ids) { const x = await getDoc(doc(fs, 'images/' + id)), d = x.exists() && x.data().data; if (typeof d !== 'string' || !d.startsWith('b64:')) throw {code: 'not-found'}; parts.push(u8of(d.slice(4))); } return parts; }
+let PDFJS = null;
+async function openPdf(p) {
+  const r = p.event.results; if (!r) return;
+  const box = $('#pdfpages'), dl = $('#pdfdl'); $('#pdft').textContent = 'Resultados · ' + p.event.name; box.innerHTML = '<p class="pmsg">Carregando resultados…</p>'; dl.hidden = true; $('#pdfv').hidden = false;
+  try {
+    const blob = new Blob(await readChunks(r.ids || []), {type: 'application/pdf'}), url = URL.createObjectURL(blob);
+    if (!NATIVE) { dl.href = url; dl.download = (r.name || 'resultados.pdf'); dl.hidden = false; }
+    if (!PDFJS) { PDFJS = await import('./vendor/pdf.min.mjs'); PDFJS.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', location.href).href; }
+    const pdf = await PDFJS.getDocument({data: new Uint8Array(await blob.arrayBuffer())}).promise; box.innerHTML = '';
+    const w = Math.min(box.clientWidth - 20, 900), dpr = Math.min(2, window.devicePixelRatio || 1);
+    for (let i = 1; i <= pdf.numPages; i++) {
+      if ($('#pdfv').hidden) break;
+      const pg = await pdf.getPage(i), vp0 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: (w / vp0.width) * dpr}), c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height; c.style.width = (vp.width / dpr) + 'px'; box.append(c);
+      await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
+    }
+  } catch (e) { box.innerHTML = '<p class="pmsg">Não foi possível abrir os resultados.</p>'; }
 }
 async function uploadVideo(res, onp) {
   const poster = (await mkAssets().upload(res.poster)).id, me = auth.currentUser.uid;
@@ -491,13 +530,21 @@ function sharePost(p) {
   if (NATIVE) { location.href = wa; return; }
   const w = window.open(wa, '_blank'); if (!w) location.href = wa;
 }
+/* ---- contagem regressiva ---- */
+const dLeft = d => { const x = pdate(d); if (!x) return null; const t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((x - t) / 864e5); };
+const cdTxt = d => { const n = dLeft(d); return n === null ? '' : n > 1 ? `Faltam ${n} dias` : n === 1 ? 'É amanhã!' : n === 0 ? 'É hoje!' : 'Encerrada'; };
+const cdTag = d => { const n = dLeft(d); return n === null ? '' : `<span class="cd${n < 0 ? ' past' : ''}">${cdTxt(d)}</span>`; };
+/* ---- selo verificado ---- */
+const isVer = u => !!(S.verified && S.verified[u]);
+const VSEAL = '<svg class="vf" viewBox="0 0 24 24" aria-label="Organizador verificado"><path fill="#1d9bf0" d="M12 1.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7.5 12.3l3 3 6-6.3"/></svg>';
+const seal = u => isVer(u) ? VSEAL : '';
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
 const inscBtn = (ev, sm) => ev.link && /^https?:\/\//i.test(ev.link) ? `<a class="insc${sm ? ' sm' : ''}" ${linkAttrs(ev.link)}>${sm ? 'Inscrição' : 'Fazer inscrição'} ↗</a>` : '';
 function evStrip(p) {
   const ev = p.event, g = goingOf(p.id), on = isGoing(p.id), full = ev.vagas > 0 && g.length >= ev.vagas && !on;
   const lbl = on ? (p.kind === 'trilha' ? 'Vou ✓' : 'Eu vou ✓') : full ? 'Lista de espera' : (p.kind === 'trilha' ? 'Quero ir' : 'Eu vou');
-  return `<div class="evs">${dateBox(ev.date)}<div class="info"><h3>${esc(ev.name)}</h3><p>${esc(fdate(ev.date) + (ev.time ? ' · ' + ev.time : ''))}</p>
+  return `<div class="evs">${dateBox(ev.date)}<div class="info"><h3>${esc(ev.name)}</h3><p>${esc(fdate(ev.date) + (ev.time ? ' · ' + ev.time : ''))}${cdTag(ev.date)}</p>
   <p>${[...evWhere(ev), ev.km ? ev.km + ' km' : '', ev.level].filter(Boolean).map(esc).join(' · ')}</p>
   <p>${g.length ? `<span class="stack">${g.slice(0, 3).map(x => av(x.user, 22)).join('')}</span> ` : ''}${ev.vagas > 0 ? vagasTxt(g.length, ev.vagas) : `${g.length} ${g.length === 1 ? 'confirmado' : 'confirmados'}`}</p></div>
   <button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${lbl}</button></div>${inscBtn(ev)}
@@ -510,12 +557,13 @@ function postCard(p) {
   const others = lk.filter(l => l.user !== S.me), first = others.find(l => isFol(l.user)) || others[0];
   return `<article class="post" id="p-${esc(p.id)}">
   <header class="ph"><button class="ring${rs ? ' on' : ''}" style="border:0" data-act="${rs ? 'story' : 'prof'}" data-uid="${esc(p.author)}">${av(p.author, 34)}</button>
-    <button class="who" data-act="prof" data-uid="${esc(p.author)}"><b>${esc(nm(p.author))}</b>${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}<small>${esc(subl)}</small></button>
+    <button class="who" data-act="prof" data-uid="${esc(p.author)}"><b>${esc(nm(p.author))}</b>${seal(p.author)}${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}<small>${esc(subl)}</small></button>
     ${p.author !== S.me && S.me && !isFol(p.author) ? `<button class="btn sm ghost" data-act="follow" data-uid="${esc(p.author)}">Seguir</button>` : ''}
     <button class="ib" data-act="menu" data-id="${esc(p.id)}" aria-label="Opções">${I.dots}</button></header>
-  ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${ev && p.author === S.me ? `<button data-act="editlink" data-id="${esc(p.id)}">${p.event.link ? 'Editar link de inscrição' : 'Adicionar link de inscrição'}</button>` : ''}${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
+  ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${ev && p.author === S.me ? `<button data-act="addres" data-id="${esc(p.id)}">${p.event.results ? 'Trocar resultados (PDF)' : 'Publicar resultados (PDF)'}</button>${p.event.results ? `<button data-act="delres" data-id="${esc(p.id)}">Remover resultados</button>` : ''}` : ''}${ev && p.author === S.me ? `<button data-act="editlink" data-id="${esc(p.id)}">${p.event.link ? 'Editar link de inscrição' : 'Adicionar link de inscrição'}</button>` : ''}${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
   ${media(p)}
   ${ev ? evStrip(p) : ''}
+  ${ev && p.event.results ? `<button class="resb" data-act="results" data-id="${esc(p.id)}">📄 Ver resultados${p.event.results.pages ? '' : ''}</button>` : ev && p.author === S.me && dLeft(p.event.date) !== null && dLeft(p.event.date) <= 0 ? `<button class="resb" data-act="addres" data-id="${esc(p.id)}">📄 Publicar resultados (PDF)</button>` : ''}
   ${ev ? ((n) => `<button class="albumb" data-act="album" data-id="${esc(p.id)}">${I.tag.replace('<svg', '<svg width="16" height="16" fill="currentColor"')} Álbum ${p.kind === 'trilha' ? 'da trilha' : 'da prova'}<span>${n ? n + (n === 1 ? ' foto' : ' fotos') + ' ›' : 'adicione a primeira foto ›'}</span></button>`)(albumOf(p.id).length) : ''}
   <div class="acts"><button class="ib${liked(p.id) ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}" aria-label="Curtir">${I.heart}</button>
     <button class="ib" data-act="cmt" data-id="${esc(p.id)}" aria-label="Comentar">${I.chat}</button><span class="sp"></span>
@@ -552,7 +600,9 @@ function home() {
     ${others.map(u => `<button class="st" data-act="story" data-uid="${esc(u)}"><span class="ring on">${av(u, 62)}</span><span>${esc(nm(u).split(' ')[0])}</span></button>`).join('')}</div>`;
   const fol = new Set(following(S.me).map(f => f.to)); fol.add(S.me);
   const list = S.feed === 'fol' ? S.posts.filter(p => fol.has(p.author)) : S.posts;
-  return st + notes() + `<div class="seg"><button data-act="feed" data-f="all" class="${S.feed === 'all' ? 'on' : ''}">Para você</button><button data-act="feed" data-f="fol" class="${S.feed === 'fol' ? 'on' : ''}">Seguindo</button></div>` +
+  const soon = S.posts.filter(p => isEv(p) && [0, 1].includes(dLeft(p.event.date))).sort((a, b) => String(a.event.date + a.event.time).localeCompare(String(b.event.date + b.event.time))).slice(0, 3);
+  const banner = soon.map(p => `<button class="today" data-act="post" data-id="${esc(p.id)}"><span class="big">${dLeft(p.event.date) === 0 ? 'É HOJE' : 'AMANHÃ'}</span><span><b>${esc(p.event.name)}</b><small>${esc([p.event.time, evCity(p.event), p.event.km ? p.event.km + ' km' : ''].filter(Boolean).join(' · '))}</small></span></button>`).join('');
+  return st + banner + notes() + `<div class="seg"><button data-act="feed" data-f="all" class="${S.feed === 'all' ? 'on' : ''}">Para você</button><button data-act="feed" data-f="fol" class="${S.feed === 'fol' ? 'on' : ''}">Seguindo</button></div>` +
     (S.feed === 'fol' && fol.size < 2 ? `<h2 class="sec">Sugestões para seguir</h2>${sugCards() || '<p class="note">Ainda não há outras pessoas por aqui.</p>'}` : '') +
     (list.length ? list.map(postCard).join('') : S.feed === 'fol' && fol.size < 2 ? '' : emptyBox(S.posts.length ? 'Nada por aqui ainda' : 'A trilha está vazia', S.posts.length ? 'Siga pilotos e organizadores para ver os posts deles aqui.' : 'Seja o primeiro a postar uma foto, uma prova ou uma trilha.', 'Fazer a primeira publicação'));
 }
@@ -579,7 +629,7 @@ function events() {
   const ev = allEv.filter(p => !S.evCity || cityOf(p.event) === S.evCity).sort((a, b) => String(a.event.date + a.event.time).localeCompare(String(b.event.date + b.event.time)));
   const up = ev.filter(p => (pdate(p.event.date) || today) >= today), past = ev.filter(p => !up.includes(p)).reverse();
   const card = (p, cls) => { const g = goingOf(p.id), on = isGoing(p.id), e = p.event, full = e.vagas > 0 && g.length >= e.vagas, ph = S.posts.filter(x => !isEv(x) && evOfTag(x) === p).length;
-    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3><p>${[e.time, ...evWhere(e)].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
+    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3>${cls ? (e.results ? '<span class="cd past">Resultados</span>' : '') : cdTag(e.date)}<p>${[e.time, ...evWhere(e)].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
       <p>${g.length ? `<span class="stack">${g.slice(0, 4).map(x => av(x.user, 22)).join('')}</span> ` : ''}${e.vagas > 0 ? `<span class="${full ? 'full' : ''}">${vagasTxt(g.length, e.vagas)}${full && g.length <= e.vagas ? ' · lotada' : ''}</span>` : g.length + (g.length === 1 ? ' vai' : ' vão')}</p></button>
       ${cls ? '' : `<div style="display:grid;justify-items:end;gap:4px">`}${cls ? '' : `<button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Vou ✓' : full ? 'Espera' : 'Eu vou'}</button>${inscBtn(e, true)}</div>`}</div>`; };
   const chips = cityList.length > 1 ? `<div class="sugs" style="padding-bottom:4px"><button style="flex:none;white-space:nowrap" class="btn sm${S.evCity ? ' ghost' : ''}" data-act="evcity" data-f="">Todas as cidades</button>${cityList.map(c => `<button style="flex:none;white-space:nowrap" class="btn sm${S.evCity === c ? '' : ' ghost'}" data-act="evcity" data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
@@ -595,6 +645,7 @@ function activity() {
     ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({u: c.author, t: c.created, txt: 'comentou: ' + c.text, p: c.post})),
     ...S.going.filter(g => my.has(g.post) && g.user !== S.me).map(g => ({u: g.user, t: g.created || 0, txt: 'confirmou presença em ' + ((P(g.post) || {}).event || {}).name + '.', p: g.post})),
     ...S.follows.filter(f => f.to === S.me).map(f => ({u: f.from, t: f.created || 0, txt: 'começou a seguir você.', f: 1})),
+    ...S.posts.filter(p => isEv(p) && p.event.results && p.author !== S.me && S.going.some(g => g.post === p.id && g.user === S.me)).map(p => ({u: p.author, t: p.event.results.created || 0, txt: 'publicou os resultados de ' + p.event.name + '.', p: p.id})),
     ...S.posts.filter(p => p.author !== S.me && (p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'mencionou você numa publicação.', p: p.id})),
     ...S.posts.filter(p => p.author !== S.me && (p.people || []).includes(S.me) && !(p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'marcou você numa foto.', p: p.id})),
     ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && S.posts.some(p => p.id === c.post)).map(c => ({u: c.author, t: c.created, txt: 'mencionou você: ' + c.text, p: c.post, c: 1}))
@@ -626,7 +677,8 @@ function profile(uid) {
   const list = tab === 'grid' ? ps : tab === 'tag' ? S.posts.filter(p => (p.people || []).includes(uid)) : tab === 'ev' ? S.posts.filter(p => isEv(p) && (evIds.has(p.id) || p.author === uid)) : S.saves.filter(s => s.user === S.me).map(s => S.posts.find(p => p.id === s.post)).filter(Boolean);
   const meta = [pr.role === 'organizador' ? 'Organizador' : 'Competidor', pr.vehicle, pr.team, pr.number ? 'nº ' + pr.number : ''].filter(Boolean).join(' · ');
   let out = `<div class="prof">${av(uid, 86)}<div class="cnts"><div><b>${ps.length}</b><span>posts</span></div><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguidores"><b>${followers(uid).length}</b><span>seguidores</span></button><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguindo"><b>${following(uid).length}</b><span>seguindo</span></button></div></div>
-  <div class="bio"><h2>${esc(nm(uid))}${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}</h2><p class="m">${esc(meta)}</p>${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
+  <div class="bio"><h2>${esc(nm(uid))}${seal(uid)}${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}</h2>${isVer(uid) ? '<p class="m">Organizador verificado pelo Poeira</p>' : ''}<p class="m">${esc(meta)}</p>${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
+  ${S.canEdit ? `<div class="pbtns"><button class="btn ghost" data-act="verify" data-uid="${esc(uid)}">${isVer(uid) ? 'Remover selo de verificado' : 'Dar selo de organizador verificado'}</button></div>` : ''}
   <div class="pbtns">${own ? (S.canWrite && pr.name ? `<button class="btn ghost" data-act="edit">${S.editing ? 'Fechar edição' : 'Editar perfil'}</button>` : '') : followBtn(uid, 'btn')}${recent().has(uid) ? `<button class="btn ghost" data-act="story" data-uid="${esc(uid)}">Ver story</button>` : ''}</div>`;
   if (own && S.editing) out += `<form class="form" id="pf">${!pr.name ? '<p class="note" style="margin:0">Complete seu perfil para começar. O nome é o que a turma vai ver.</p>' : ''}
     <label>Nome<input type="text" name="name" maxlength="50" required value="${esc(pr.name || S.authName)}"></label>
@@ -635,10 +687,17 @@ function profile(uid) {
     <label>Bio<textarea name="bio" maxlength="200" placeholder="Conte um pouco sobre você e seu rolê">${esc(pr.bio)}</textarea></label>
     <label>Veículo<input type="text" name="vehicle" maxlength="50" placeholder="Ex.: Troller T4, CRF 250F" value="${esc(pr.vehicle)}"></label>
     <div class="two"><label>Equipe<input type="text" name="team" maxlength="40" value="${esc(pr.team)}"></label><label>Número<input type="text" name="number" maxlength="5" inputmode="numeric" value="${esc(pr.number)}"></label></div>
+    <h3 style="margin:8px 0 0;font:800 20px var(--C)">Garagem</h3>
+    <label class="avup">${pr.car && pr.car.photo ? `<img ${src(pr.car.photo)} alt="" style="width:76px;height:48px;object-fit:cover;border-radius:8px">` : ''}<span class="t">${pr.car && pr.car.photo ? 'Trocar foto do veículo' : 'Adicionar foto do veículo'}</span><input type="file" accept="image/*" name="carphoto"></label>
+    <div class="two"><label>Ano<input type="text" name="caryear" maxlength="9" inputmode="numeric" placeholder="Ex.: 1998" value="${esc(pr.car && pr.car.year)}"></label><label>Pneus<input type="text" name="cartires" maxlength="40" placeholder="Ex.: BFGoodrich KM3 33&quot;" value="${esc(pr.car && pr.car.tires)}"></label></div>
+    <label>Preparação<textarea name="carprep" maxlength="300" placeholder="Suspensão, motor, guincho, snorkel…">${esc(pr.car && pr.car.prep)}</textarea></label>
     <button class="btn">Salvar perfil</button>
     ${S.email ? `<label>${S.hasPass ? 'Trocar senha' : 'Criar senha para entrar com e-mail (app do Android e atalho do iPhone)'}<div class="pw"><input type="password" id="newpass" placeholder="Nova senha (mínimo 6)" autocomplete="new-password" minlength="6"><button type="button" class="eye" data-act="eye" aria-label="Mostrar senha">ver</button></div></label><button class="btn ghost" type="button" data-act="setpass">${S.hasPass ? 'Trocar senha' : 'Criar senha'}</button>` : ''}
     <button class="btn ghost" type="button" data-act="logout">Sair da conta</button>
     <small style="color:var(--soft);overflow-wrap:anywhere">${S.email ? 'Conta: ' + esc(S.email) + '<br>' : ''}Seu código de usuário (para virar administrador): ${esc(S.me)}<br>Versão do app: ${esc(APP_VERSION === 'APP' + 'VERSION' ? 'web' : APP_VERSION)}</small></form>`;
+  const car = pr.car || {};
+  if (pr.vehicle || car.photo || car.prep) out += `<div class="garage">${car.photo ? `<img ${src(car.photo)} alt="">` : ''}<div><small style="color:var(--soft);font-weight:700">GARAGEM</small><h3>${esc(pr.vehicle || 'Veículo')}</h3>
+    ${car.year || car.tires || car.prep || pr.number ? `<dl>${car.year ? `<dt>Ano</dt><dd>${esc(car.year)}</dd>` : ''}${pr.number ? `<dt>Número</dt><dd>${esc(pr.number)}</dd>` : ''}${car.tires ? `<dt>Pneus</dt><dd>${esc(car.tires)}</dd>` : ''}${car.prep ? `<dt>Preparação</dt><dd>${esc(car.prep)}</dd>` : ''}</dl>` : ''}</div></div>`;
   out += `<div class="ptabs"><button data-act="ptab" data-f="grid" class="${tab === 'grid' ? 'on' : ''}" aria-label="Publicações">${I.grid}</button><button data-act="ptab" data-f="ev" class="${tab === 'ev' ? 'on' : ''}" aria-label="Provas e trilhas">${I.flag}</button><button data-act="ptab" data-f="tag" class="${tab === 'tag' ? 'on' : ''}" aria-label="Fotos em que aparece">${I.people}</button>${own ? `<button data-act="ptab" data-f="saved" class="${tab === 'saved' ? 'on' : ''}" aria-label="Salvos">${I.save}</button>` : ''}</div>`;
   out += list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<p class="note">${tab === 'grid' ? 'Nenhuma publicação ainda.' : tab === 'tag' ? 'Nenhuma foto marcada ainda.' : tab === 'ev' ? 'Nenhuma prova ou trilha ainda.' : 'Toque no marcador de um post para salvar aqui.'}</p>`;
   if (own && S.canEdit) {
@@ -765,6 +824,17 @@ function syncKind() {
   $('#cname').placeholder = S.kind === 'trilha' ? 'Nome da trilha' : 'Nome da prova';
   $('#cpick').textContent = S.video ? '1 vídeo escolhido · toque para trocar' : S.files.length ? `${S.files.length} ${S.files.length === 1 ? 'foto escolhida' : 'fotos escolhidas'} · toque para trocar` : S.kind === 'foto' ? 'Escolher fotos (até 5) ou um vídeo (até 15 s)' : 'Fotos de capa ou vídeo (opcional)';
 }
+$('#resfile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0], id = S.resFor, p = S.posts.find(x => x.id === id); if (!f || !p || p.author !== S.me) return;
+  if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { toast('Escolha um arquivo PDF.'); return; }
+  if (f.size > 8000000) { toast('O PDF tem mais de 8 MB. Use um arquivo menor.'); return; }
+  try { const old = (p.event.results || {}).ids || [];
+    const ids = await uploadChunks(new Uint8Array(await f.arrayBuffer()), (i, n) => toast(`Enviando resultados… parte ${i} de ${n}`));
+    await S.db.doc('posts/' + id).update({event: Object.assign({}, p.event, {results: {ids, name: f.name.slice(0, 80), size: f.size, created: Date.now()}})});
+    for (const x of old) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} }
+    toast('Resultados publicados!');
+  } catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível enviar o PDF.'); }
+});
 $('#ccity').addEventListener('change', e => { const n = e.target.value === '__new'; $('#cnewcity').hidden = !n; if (n) $('#cnewcity').focus(); });
 $('#cfile').addEventListener('change', e => {
   const all = [...(e.target.files || [])], vid = all.find(f => /^video\//.test(f.type));
@@ -837,6 +907,7 @@ const like = id => toggle('likes', id + '__' + S.me, liked(id), {post: id, user:
 async function delPost(id) {
   const pp = S.posts.find(x => x.id === id);
   try { await S.db.doc('posts/' + id).delete();
+    if (pp && pp.event && pp.event.results) for (const x of pp.event.results.ids || []) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} }
     if (pp) for (const im of imgsOf(pp)) {
       const ids = isVid(im) ? [vparse(im).poster, ...(vparse(im).ref.startsWith('url:') ? [] : vparse(im).ref.split(',').map(x => 'fs:' + x))] : [im];
       for (const x of ids) if (String(x).startsWith('fs:')) { try { await S.db.doc('images/' + String(x).slice(3)).delete(); } catch (er) {} }
@@ -884,6 +955,14 @@ document.addEventListener('click', async e => {
     case 'album': closeStory(); $('#csheet').hidden = true; S.cpost = null; go({t: 'album', id}); break;
     case 'addalbum': openSheet('foto', id); break;
     case 'untag': S.people = (S.people || []).filter(u => u !== uid); renderChips(); break;
+    case 'verify': { if (!S.canEdit) break; const r = S.db.doc('verified/' + key(uid));
+      try { if (isVer(uid)) { await r.delete(); toast('Selo removido'); } else { await r.set({uid, by: S.me, created: Date.now()}); toast('Selo de verificado concedido'); } }
+      catch (er) { toast(er && (er.code === 'permission-denied' || er.code === 'firestore/permission-denied') ? 'Falta publicar as regras novas do Firebase (veja a conversa).' : 'Não foi possível salvar o selo.'); } break; }
+    case 'results': { const p = S.posts.find(x => x.id === id); if (p) openPdf(p); break; }
+    case 'pdfclose': $('#pdfv').hidden = true; $('#pdfpages').innerHTML = ''; break;
+    case 'addres': S.resFor = id; $('#resfile').value = ''; $('#resfile').click(); break;
+    case 'delres': { const p = S.posts.find(x => x.id === id); if (!p || p.author !== S.me) break; const old = (p.event.results || {}).ids || [];
+      try { const ev = Object.assign({}, p.event); delete ev.results; await S.db.doc('posts/' + id).update({event: ev}); for (const x of old) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} } toast('Resultados removidos'); } catch (er) { toast('Não foi possível remover.'); } break; }
     case 'vplay': playVid(t.closest('.vwrap').dataset.vid, t.closest('.vwrap')); break;
     case 'editlink': S.editLink = S.editLink === id ? null : id; render(); { const f = document.getElementById('lk-' + id); if (f) f.elements.link.focus(); } break;
     case 'menu': S.menu = S.menu === id || !id ? null : id; render(); break;
@@ -945,16 +1024,19 @@ document.addEventListener('submit', async e => {
     try { let avatar = pr.avatar || ''; const file = f.elements.avatar.files[0];
       if (file) { if (!S.assets) throw {code: 'noassets'}; toast('Enviando foto…'); avatar = (await S.assets.upload(await shrink(file, 480))).id; }
       if (!v('name')) { toast('Informe seu nome.'); return; }
-      await S.db.doc('profiles/' + key(S.me)).set({uid: S.me, name: v('name'), role: v('role'), bio: v('bio'), vehicle: v('vehicle'), team: v('team'), number: v('number'), avatar});
+      let car = Object.assign({}, pr.car || {}); const cf = f.elements.carphoto.files[0];
+      if (cf) { toast('Enviando foto do veículo…'); car.photo = (await S.assets.upload(await shrink(cf, 1280))).id; }
+      car.year = v('caryear'); car.tires = v('cartires'); car.prep = v('carprep');
+      await S.db.doc('profiles/' + key(S.me)).set({uid: S.me, name: v('name'), role: v('role'), bio: v('bio'), vehicle: v('vehicle'), team: v('team'), number: v('number'), avatar, car});
       S.editing = false; render(); toast('Perfil salvo');
     } catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível salvar' + (er && er.code ? ' (' + er.code + ')' : '') + '.'); }
   }
 });
 
-function sub(q, fn) {
+function sub(q, fn, quiet) {
   let done = false; const tm = setTimeout(() => { if (!done) { S.status = 'slow'; render(); } }, 10000);
   return q.onSnapshot(snap => { fn(snap.docs.map(d => Object.assign({id: d.id}, d.data())), snap); if (!snap.metadata.fromCache) { done = true; clearTimeout(tm); if (S.status === 'slow' || S.status === 'loading') S.status = 'ok'; } render(); },
-    er => { done = true; clearTimeout(tm); if (er && er.code === 'permission-denied') { S.status = 'denied'; render(); } });
+    er => { done = true; clearTimeout(tm); if (quiet) return; if (er && er.code === 'permission-denied') { S.status = 'denied'; render(); } });
 }
 let unsubs = [];
 const recheck = () => { if (S.status === 'slow' && navigator.onLine !== false) { S.status = 'ok'; render(); } };
@@ -973,6 +1055,7 @@ if (auth) {
     for (const c of ['likes', 'going', 'follows']) unsubs.push(sub(db.collection(c).limit(2000), d => S[c] = d));
     unsubs.push(sub(db.collection('saves').where('user', '==', u.uid).limit(1000), d => S.saves = d));
     unsubs.push(sub(db.collection('comments').orderBy('created', 'asc').limit(2000), d => S.comments = d));
+    unsubs.push(sub(db.collection('verified').limit(500), d => { S.verified = {}; d.forEach(x => { if (x.uid) S.verified[x.uid] = true; }); }, true));
     unsubs.push(sub(db.collection('profiles').limit(1000), (d, snap) => {
       S.profiles = {}; d.forEach(p => { if (p.uid) S.profiles[p.uid] = p; });
       if (!snap.metadata.fromCache && !S.onboard && !prof(S.me).name) { S.onboard = true; S.stack = []; S.route = {t: 'prof', uid: S.me}; S.editing = true; }
