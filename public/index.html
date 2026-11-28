@@ -178,6 +178,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .pdfv header{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 6px 6px 14px;background:var(--mud);color:#f6ead8}
 .pdfv header b{flex:1;font:800 18px var(--C);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdfv header a{color:#f6ead8;font-weight:700;font-size:14px;padding:8px}
 .pdfv .pages{flex:1;overflow:auto;padding:10px;display:grid;gap:10px;justify-items:center;align-content:start}.pdfv canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px #0006}
+#pdfback[hidden],#pdfdl[hidden]{display:none}
+.rlist{display:grid;gap:8px;width:100%;max-width:640px}.ritem{display:flex;gap:6px}.ropen{flex:1;display:flex;align-items:center;gap:10px;border:0;border-radius:12px;background:#3a3a3a;color:#f2f2f2;padding:12px 14px;min-height:56px;text-align:left}.ropen b{flex:1;overflow-wrap:anywhere}.ropen small{color:#bbb}.rdel{border:0;border-radius:12px;background:#3a3a3a;color:#f2a3a3;min-width:52px;font-size:18px}
 .pdfv .pmsg{color:#ddd;text-align:center;padding:30px}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
@@ -242,8 +244,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <div class="scap" id="scap"></div>
 </div></div>
 <div class="mbox" id="mbox" hidden></div>
-<div class="pdfv" id="pdfv" hidden><header><b id="pdft">Resultados</b><a id="pdfdl" hidden>Baixar</a><button class="ib" style="color:#f6ead8" data-act="pdfclose" aria-label="Fechar">✕</button></header><div class="pages" id="pdfpages"></div></div>
-<input type="file" accept="application/pdf,.pdf" id="resfile" hidden>
+<div class="pdfv" id="pdfv" hidden><header><button class="ib" style="color:#f6ead8" id="pdfback" data-act="resback" aria-label="Voltar à lista" hidden>‹</button><b id="pdft">Resultados</b><a id="pdfdl" hidden>Baixar</a><button class="ib" style="color:#f6ead8" data-act="pdfclose" aria-label="Fechar">✕</button></header><div class="pages" id="pdfpages"></div></div>
+<input type="file" accept="application/pdf,.pdf" id="resfile" multiple hidden>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
@@ -359,23 +361,42 @@ async function uploadChunks(buf, onp) {
   return ids;
 }
 async function readChunks(ids) { const parts = []; for (const id of ids) { const x = await getDoc(doc(fs, 'images/' + id)), d = x.exists() && x.data().data; if (typeof d !== 'string' || !d.startsWith('b64:')) throw {code: 'not-found'}; parts.push(u8of(d.slice(4))); } return parts; }
-let PDFJS = null;
-async function openPdf(p) {
-  const r = p.event.results; if (!r) return;
-  const box = $('#pdfpages'), dl = $('#pdfdl'); $('#pdft').textContent = 'Resultados · ' + p.event.name; box.innerHTML = '<p class="pmsg">Carregando resultados…</p>'; dl.hidden = true; $('#pdfv').hidden = false;
+let PDFJS = null, PDFTOK = 0;
+const resOf = ev => Array.isArray(ev && ev.results) ? ev.results : ev && ev.results ? [ev.results] : [];
+const resName = r => String(r.name || 'Resultados').replace(/\.pdf$/i, '');
+function openResList(p) {
+  const list = resOf(p.event), own = p.author === S.me, box = $('#pdfpages');
+  PDFTOK++; $('#pdft').textContent = 'Resultados · ' + p.event.name; $('#pdfdl').hidden = true; $('#pdfback').hidden = true; $('#pdfv').hidden = false;
+  box.innerHTML = `<div class="rlist">${list.map((r, i) => `<div class="ritem"><button class="ropen" data-act="resopen" data-id="${esc(p.id)}" data-i="${i}"><span>📄</span><b>${esc(resName(r))}</b><small>${r.size ? (r.size >= 1048576 ? (r.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(r.size / 1024)) + ' KB') : ''}</small><span>›</span></button>${own ? `<button class="rdel" data-act="resdel" data-id="${esc(p.id)}" data-i="${i}" aria-label="Remover">✕</button>` : ''}</div>`).join('') || '<p class="pmsg">Nenhum resultado publicado.</p>'}
+  ${own ? `<button class="btn" style="justify-self:center;margin-top:6px" data-act="addres" data-id="${esc(p.id)}">+ Adicionar PDFs</button>` : ''}</div>`;
+}
+async function openPdf(p, i) {
+  const r = resOf(p.event)[i]; if (!r) return;
+  const tok = ++PDFTOK, box = $('#pdfpages'), dl = $('#pdfdl'), alive = () => tok === PDFTOK && !$('#pdfv').hidden, msg = t => { if (alive()) box.innerHTML = `<p class="pmsg">${t}</p>`; };
+  $('#pdft').textContent = resName(r); dl.hidden = true; $('#pdfback').hidden = resOf(p.event).length < 2 && p.author !== S.me; $('#pdfv').hidden = false; S.pdfPost = p.id;
   try {
-    const blob = new Blob(await readChunks(r.ids || []), {type: 'application/pdf'}), url = URL.createObjectURL(blob);
-    if (!NATIVE) { dl.href = url; dl.download = (r.name || 'resultados.pdf'); dl.hidden = false; }
-    if (!PDFJS) { PDFJS = await import('./vendor/pdf.min.mjs'); PDFJS.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', location.href).href; }
-    const pdf = await PDFJS.getDocument({data: new Uint8Array(await blob.arrayBuffer())}).promise; box.innerHTML = '';
+    const ids = r.ids || []; let got = 0; msg(`Baixando o PDF… 0 de ${ids.length}`);
+    const parts = await Promise.all(ids.map(async id => { const x = await getDoc(doc(fs, 'images/' + id)), d = x.exists() && x.data().data; if (typeof d !== 'string' || !d.startsWith('b64:')) throw {code: 'not-found'}; got++; msg(`Baixando o PDF… ${got} de ${ids.length}`); return u8of(d.slice(4)); }));
+    if (!alive()) return;
+    const blob = new Blob(parts, {type: 'application/pdf'}), url = URL.createObjectURL(blob);
+    dl.href = url; dl.download = resName(r) + '.pdf'; dl.textContent = NATIVE ? '' : 'Baixar'; dl.hidden = NATIVE;
+    msg('Abrindo o PDF…');
+    const timeout = new Promise((_, bad) => setTimeout(() => bad({code: 'pdf-timeout'}), 25000));
+    if (!PDFJS) { PDFJS = await Promise.race([import('./vendor/pdf.min.mjs'), timeout]); PDFJS.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', location.href).href; }
+    const pdf = await Promise.race([PDFJS.getDocument({data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false}).promise, timeout]);
+    if (!alive()) return; box.innerHTML = '';
     const w = Math.min(box.clientWidth - 20, 900), dpr = Math.min(2, window.devicePixelRatio || 1);
-    for (let i = 1; i <= pdf.numPages; i++) {
-      if ($('#pdfv').hidden) break;
-      const pg = await pdf.getPage(i), vp0 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: (w / vp0.width) * dpr}), c = document.createElement('canvas');
+    for (let k = 1; k <= pdf.numPages; k++) {
+      if (!alive()) break;
+      const pg = await pdf.getPage(k), vp0 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: (w / vp0.width) * dpr}), c = document.createElement('canvas');
       c.width = vp.width; c.height = vp.height; c.style.width = (vp.width / dpr) + 'px'; box.append(c);
       await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
     }
-  } catch (e) { box.innerHTML = '<p class="pmsg">Não foi possível abrir os resultados.</p>'; }
+  } catch (e) {
+    if (!alive()) return;
+    box.innerHTML = `<p class="pmsg">Não foi possível mostrar o PDF aqui.${dl.href && !NATIVE ? ' Toque em <b>Baixar</b>, no topo, para abrir no leitor do celular.' : ' Tente de novo com uma internet melhor.'}</p>`;
+    if (dl.href && !NATIVE) dl.hidden = false;
+  }
 }
 async function uploadVideo(res, onp) {
   const poster = (await mkAssets().upload(res.poster)).id, me = auth.currentUser.uid;
@@ -564,10 +585,10 @@ function postCard(p) {
     <button class="who" data-act="prof" data-uid="${esc(p.author)}"><b>${esc(nm(p.author))}</b>${seal(p.author)}${orgBadge(p.author)}<small>${esc(subl)}</small></button>
     ${p.author !== S.me && S.me && !isFol(p.author) ? `<button class="btn sm ghost" data-act="follow" data-uid="${esc(p.author)}">Seguir</button>` : ''}
     <button class="ib" data-act="menu" data-id="${esc(p.id)}" aria-label="Opções">${I.dots}</button></header>
-  ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${ev && p.author === S.me ? `<button data-act="addres" data-id="${esc(p.id)}">${p.event.results ? 'Trocar resultados (PDF)' : 'Publicar resultados (PDF)'}</button>${p.event.results ? `<button data-act="delres" data-id="${esc(p.id)}">Remover resultados</button>` : ''}` : ''}${ev && p.author === S.me ? `<button data-act="editlink" data-id="${esc(p.id)}">${p.event.link ? 'Editar link de inscrição' : 'Adicionar link de inscrição'}</button>` : ''}${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
+  ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${ev && p.author === S.me ? `<button data-act="addres" data-id="${esc(p.id)}">${resOf(p.event).length ? 'Adicionar mais resultados (PDF)' : 'Publicar resultados (PDF)'}</button>${resOf(p.event).length ? `<button data-act="results" data-id="${esc(p.id)}">Gerenciar resultados</button>` : ''}` : ''}${ev && p.author === S.me ? `<button data-act="editlink" data-id="${esc(p.id)}">${p.event.link ? 'Editar link de inscrição' : 'Adicionar link de inscrição'}</button>` : ''}${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
   ${media(p)}
   ${ev ? evStrip(p) : ''}
-  ${ev && p.event.results ? `<button class="resb" data-act="results" data-id="${esc(p.id)}">📄 Ver resultados${p.event.results.pages ? '' : ''}</button>` : ev && p.author === S.me && dLeft(p.event.date) !== null && dLeft(p.event.date) <= 0 ? `<button class="resb" data-act="addres" data-id="${esc(p.id)}">📄 Publicar resultados (PDF)</button>` : ''}
+  ${ev && resOf(p.event).length ? `<button class="resb" data-act="results" data-id="${esc(p.id)}">📄 Resultados (${resOf(p.event).length} ${resOf(p.event).length === 1 ? 'arquivo' : 'arquivos'})</button>` : ev && p.author === S.me && dLeft(p.event.date) !== null && dLeft(p.event.date) <= 0 ? `<button class="resb" data-act="addres" data-id="${esc(p.id)}">📄 Publicar resultados (PDF)</button>` : ''}
   ${ev ? ((n) => `<button class="albumb" data-act="album" data-id="${esc(p.id)}">${I.tag.replace('<svg', '<svg width="16" height="16" fill="currentColor"')} Álbum ${p.kind === 'trilha' ? 'da trilha' : 'da prova'}<span>${n ? n + (n === 1 ? ' foto' : ' fotos') + ' ›' : 'adicione a primeira foto ›'}</span></button>`)(albumOf(p.id).length) : ''}
   <div class="acts"><button class="ib${liked(p.id) ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}" aria-label="Curtir">${I.heart}</button>
     <button class="ib" data-act="cmt" data-id="${esc(p.id)}" aria-label="Comentar">${I.chat}</button><span class="sp"></span>
@@ -633,7 +654,7 @@ function events() {
   const ev = allEv.filter(p => !S.evCity || cityOf(p.event) === S.evCity).sort((a, b) => String(a.event.date + a.event.time).localeCompare(String(b.event.date + b.event.time)));
   const up = ev.filter(p => (pdate(p.event.date) || today) >= today), past = ev.filter(p => !up.includes(p)).reverse();
   const card = (p, cls) => { const g = goingOf(p.id), on = isGoing(p.id), e = p.event, full = e.vagas > 0 && g.length >= e.vagas, ph = S.posts.filter(x => !isEv(x) && evOfTag(x) === p).length;
-    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3>${cls ? (e.results ? '<span class="cd past">Resultados</span>' : '') : cdTag(e.date)}<p>${[e.time, ...evWhere(e)].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
+    return `<div class="ecard${cls}">${dateBox(e.date)}<button class="info" data-act="post" data-id="${esc(p.id)}"><h3>${esc(e.name)}</h3>${cls ? (resOf(e).length ? '<span class="cd past">Resultados</span>' : '') : cdTag(e.date)}<p>${[e.time, ...evWhere(e)].filter(Boolean).map(esc).join(' · ')}</p><p>${[e.km ? e.km + ' km' : '', e.level].filter(Boolean).map(esc).join(' · ')}${ph ? ` · ${ph} ${ph === 1 ? 'foto' : 'fotos'}` : ''}</p>
       <p>${g.length ? `<span class="stack">${g.slice(0, 4).map(x => av(x.user, 22)).join('')}</span> ` : ''}${e.vagas > 0 ? `<span class="${full ? 'full' : ''}">${vagasTxt(g.length, e.vagas)}${full && g.length <= e.vagas ? ' · lotada' : ''}</span>` : g.length + (g.length === 1 ? ' vai' : ' vão')}</p></button>
       ${cls ? '' : `<div style="display:grid;justify-items:end;gap:4px">`}${cls ? '' : `<button class="go${on ? ' on' : ''}" data-act="going" data-id="${esc(p.id)}">${on ? 'Vou ✓' : full ? 'Espera' : 'Eu vou'}</button>${inscBtn(e, true)}</div>`}</div>`; };
   const chips = cityList.length > 1 ? `<div class="sugs" style="padding-bottom:4px"><button style="flex:none;white-space:nowrap" class="btn sm${S.evCity ? ' ghost' : ''}" data-act="evcity" data-f="">Todas as cidades</button>${cityList.map(c => `<button style="flex:none;white-space:nowrap" class="btn sm${S.evCity === c ? '' : ' ghost'}" data-act="evcity" data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
@@ -649,7 +670,7 @@ function activity() {
     ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({u: c.author, t: c.created, txt: 'comentou: ' + c.text, p: c.post})),
     ...S.going.filter(g => my.has(g.post) && g.user !== S.me).map(g => ({u: g.user, t: g.created || 0, txt: 'confirmou presença em ' + ((P(g.post) || {}).event || {}).name + '.', p: g.post})),
     ...S.follows.filter(f => f.to === S.me).map(f => ({u: f.from, t: f.created || 0, txt: 'começou a seguir você.', f: 1})),
-    ...S.posts.filter(p => isEv(p) && p.event.results && p.author !== S.me && S.going.some(g => g.post === p.id && g.user === S.me)).map(p => ({u: p.author, t: p.event.results.created || 0, txt: 'publicou os resultados de ' + p.event.name + '.', p: p.id})),
+    ...S.posts.filter(p => isEv(p) && resOf(p.event).length && p.author !== S.me && S.going.some(g => g.post === p.id && g.user === S.me)).map(p => ({u: p.author, t: Math.max(...resOf(p.event).map(r => r.created || 0)), txt: 'publicou os resultados de ' + p.event.name + '.', p: p.id})),
     ...S.posts.filter(p => p.author !== S.me && (p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'mencionou você numa publicação.', p: p.id})),
     ...S.posts.filter(p => p.author !== S.me && (p.people || []).includes(S.me) && !(p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'marcou você numa foto.', p: p.id})),
     ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && S.posts.some(p => p.id === c.post)).map(c => ({u: c.author, t: c.created, txt: 'mencionou você: ' + c.text, p: c.post, c: 1}))
@@ -839,15 +860,23 @@ document.addEventListener('change', e => {
   if (el.name === 'avatar') S.pfAv = v; else if (el.name === 'carphoto') S.pfCar = v; render();
 });
 $('#resfile').addEventListener('change', async e => {
-  const f = e.target.files && e.target.files[0], id = S.resFor, p = S.posts.find(x => x.id === id); if (!f || !p || p.author !== S.me) return;
-  if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { toast('Escolha um arquivo PDF.'); return; }
-  if (f.size > 8000000) { toast('O PDF tem mais de 8 MB. Use um arquivo menor.'); return; }
-  try { const old = (p.event.results || {}).ids || [];
-    const ids = await uploadChunks(new Uint8Array(await f.arrayBuffer()), (i, n) => toast(`Enviando resultados… parte ${i} de ${n}`));
-    await S.db.doc('posts/' + id).update({event: Object.assign({}, p.event, {results: {ids, name: f.name.slice(0, 80), size: f.size, created: Date.now()}})});
-    for (const x of old) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} }
-    toast('Resultados publicados!');
-  } catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível enviar o PDF.'); }
+  const files = [...(e.target.files || [])], id = S.resFor, p0 = S.posts.find(x => x.id === id); if (!files.length || !p0 || p0.author !== S.me) return;
+  const ok = files.filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)), big = ok.filter(f => f.size > 8000000), use = ok.filter(f => f.size <= 8000000);
+  if (ok.length < files.length) toast('Só arquivos PDF são aceitos; os outros foram ignorados.');
+  if (big.length) toast(`${big.length} PDF(s) com mais de 8 MB foram ignorados.`);
+  if (!use.length) return;
+  const added = [];
+  try {
+    for (let k = 0; k < use.length; k++) {
+      const f = use[k];
+      const ids = await uploadChunks(new Uint8Array(await f.arrayBuffer()), (i, n) => toast(`Enviando ${k + 1} de ${use.length}: ${f.name.slice(0, 30)}${n > 1 ? ` (parte ${i}/${n})` : ''}`));
+      added.push({ids, name: f.name.slice(0, 80), size: f.size, created: Date.now()});
+    }
+    const p = S.posts.find(x => x.id === id) || p0;
+    await S.db.doc('posts/' + id).update({event: Object.assign({}, p.event, {results: [...resOf(p.event), ...added].slice(0, 30)})});
+    toast(added.length === 1 ? 'Resultado publicado!' : `${added.length} resultados publicados!`);
+    if (!$('#pdfv').hidden) setTimeout(() => { const q = S.posts.find(x => x.id === id); if (q) openResList(q); }, 300);
+  } catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível enviar os PDFs.'); }
 });
 $('#ccity').addEventListener('change', e => { const n = e.target.value === '__new'; $('#cnewcity').hidden = !n; if (n) $('#cnewcity').focus(); });
 $('#cfile').addEventListener('change', e => {
@@ -921,7 +950,7 @@ const like = id => toggle('likes', id + '__' + S.me, liked(id), {post: id, user:
 async function delPost(id) {
   const pp = S.posts.find(x => x.id === id);
   try { await S.db.doc('posts/' + id).delete();
-    if (pp && pp.event && pp.event.results) for (const x of pp.event.results.ids || []) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} }
+    if (pp && pp.event) for (const x of resOf(pp.event).flatMap(r => r.ids || [])) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} }
     if (pp) for (const im of imgsOf(pp)) {
       const ids = isVid(im) ? [vparse(im).poster, ...(vparse(im).ref.startsWith('url:') ? [] : vparse(im).ref.split(',').map(x => 'fs:' + x))] : [im];
       for (const x of ids) if (String(x).startsWith('fs:')) { try { await S.db.doc('images/' + String(x).slice(3)).delete(); } catch (er) {} }
@@ -977,11 +1006,17 @@ document.addEventListener('click', async e => {
     case 'verify': { if (!S.canEdit) break; const r = S.db.doc('verified/' + key(uid));
       try { if (isVer(uid)) { await r.delete(); toast('Autorização removida'); } else { await r.set({uid, by: S.me, created: Date.now()}); toast('Organizador autorizado'); } }
       catch (er) { toast(er && (er.code === 'permission-denied' || er.code === 'firestore/permission-denied') ? 'Falta publicar as regras novas do Firebase (veja a conversa).' : 'Não foi possível salvar o selo.'); } break; }
-    case 'results': { const p = S.posts.find(x => x.id === id); if (p) openPdf(p); break; }
-    case 'pdfclose': $('#pdfv').hidden = true; $('#pdfpages').innerHTML = ''; break;
+    case 'results': { const p = S.posts.find(x => x.id === id); if (!p) break; if (resOf(p.event).length === 1 && p.author !== S.me) openPdf(p, 0); else openResList(p); break; }
+    case 'resopen': { const p = S.posts.find(x => x.id === id); if (p) openPdf(p, Number(t.dataset.i)); break; }
+    case 'resback': { const p = S.posts.find(x => x.id === S.pdfPost); if (p) openResList(p); break; }
+    case 'resdel': { const p = S.posts.find(x => x.id === id); if (!p || p.author !== S.me) break; const i = Number(t.dataset.i), list = resOf(p.event), r = list[i]; if (!r) break;
+      if (t.dataset.ok !== '1') { t.dataset.ok = '1'; t.textContent = 'Apagar?'; setTimeout(() => { if (t.isConnected) { t.dataset.ok = ''; t.textContent = '✕'; } }, 3000); break; }
+      try { const rest = list.filter((_, k) => k !== i), ev = Object.assign({}, p.event); if (rest.length) ev.results = rest; else delete ev.results;
+        await S.db.doc('posts/' + id).update({event: ev}); for (const x of r.ids || []) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} }
+        toast('Arquivo removido'); setTimeout(() => { const q = S.posts.find(x => x.id === id); if (q) openResList(q); }, 300);
+      } catch (er) { toast('Não foi possível remover.'); } break; }
+    case 'pdfclose': PDFTOK++; $('#pdfv').hidden = true; $('#pdfpages').innerHTML = ''; break;
     case 'addres': S.resFor = id; $('#resfile').value = ''; $('#resfile').click(); break;
-    case 'delres': { const p = S.posts.find(x => x.id === id); if (!p || p.author !== S.me) break; const old = (p.event.results || {}).ids || [];
-      try { const ev = Object.assign({}, p.event); delete ev.results; await S.db.doc('posts/' + id).update({event: ev}); for (const x of old) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} } toast('Resultados removidos'); } catch (er) { toast('Não foi possível remover.'); } break; }
     case 'vplay': playVid(t.closest('.vwrap').dataset.vid, t.closest('.vwrap')); break;
     case 'editlink': S.editLink = S.editLink === id ? null : id; render(); { const f = document.getElementById('lk-' + id); if (f) f.elements.link.focus(); } break;
     case 'menu': S.menu = S.menu === id || !id ? null : id; render(); break;
