@@ -215,6 +215,12 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .cars{display:flex;gap:10px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:none}.carc{flex:none;width:170px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);text-align:left;padding:0}
 .carc img,.carc .ph0{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--sand)}.carc .ph0{display:grid;place-items:center;font-size:30px}.carc div{padding:6px 10px}.carc b{display:block;font-size:14px}.carc small{color:var(--soft);font-size:12px}
 .teams{display:flex;gap:10px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:none}.teamc{flex:none;display:grid;justify-items:center;gap:4px;width:92px;border:0;background:none;padding:0;font-size:12.5px;font-weight:600;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 14px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.kpi b{display:block;font:800 30px/1 var(--C)}.kpi span{font-size:13px;color:var(--soft)}.kpi em{font-style:normal;font-size:12px;font-weight:700;color:var(--clay)}
+.chart{display:flex;align-items:flex-end;gap:2px;height:130px;padding:0 14px;margin-top:6px}.chart i{flex:1;min-width:0;background:var(--clay);border-radius:3px 3px 0 0;position:relative}.chart i.z{background:var(--line)}
+.chart i.a{background:var(--clay)}.chart i.t{background:light-dark(var(--mud),#c9a27e)}.chart i span{position:absolute;bottom:100%;left:50%;translate:-50% -2px;font-size:10px;font-style:normal;color:var(--soft)}
+.blab{display:flex;justify-content:space-between;padding:4px 14px 0;font-size:11.5px;color:var(--soft)}
+.hrow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;padding:4px 14px;font-size:14px}.hrow .tr{height:12px;background:var(--sand);border-radius:6px;overflow:hidden}.hrow .tr i{display:block;height:100%;background:var(--clay)}.hrow b{text-align:right;font-variant-numeric:tabular-nums}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -789,10 +795,56 @@ async function deleteAccount(pass) {
   for (const a of (S.ads || []).filter(a => a.author === me)) { await del('ads/' + a.id); for (const im of a.imgs || []) await delImg(im); }
   for (const t of (S.teams || []).filter(t => t.owner === me)) if (!teamMembers(t.id).some(x => x !== me)) { await del('teams/' + t.id); await delImg(t.logo); }
   await del('orgRequests/' + key(me)); await del('blocks/' + key(me));
+  { const ids = [...Array(Math.min(400, (prof(me).days || 0) + 60))].map((_, i) => 'visits/' + dayKey(Date.now() - i * 864e5) + '__' + key(me)); for (let i = 0; i < ids.length; i += 25) await Promise.all(ids.slice(i, i + 25).map(del)); }
   const pr = prof(me); await delImg(pr.avatar); await delImg(pr.car && pr.car.photo);
   await del('profiles/' + key(me));
   msg('Apagando a conta de login…');
   await deleteUser(u);
+}
+/* ---- painel do administrador ---- */
+const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const PLATS = {android: 'App Android', iphone: 'Atalho do iPhone', mobile: 'Navegador do celular', desktop: 'Computador'};
+const platform = () => NATIVE ? 'android' : /iPhone|iPad|iPod/.test(navigator.userAgent) ? (STANDALONE ? 'iphone' : 'mobile') : /Android|Mobile/.test(navigator.userAgent) ? (STANDALONE ? 'android' : 'mobile') : 'desktop';
+async function trackVisit() {
+  const me = S.me, pr = prof(me), today = dayKey(); if (!me || !pr.name || S.tracked === today) return; S.tracked = today;
+  try {
+    if (pr.lastDay !== today) await S.db.doc('profiles/' + key(me)).update({lastSeen: Date.now(), lastDay: today, platform: platform(), days: (pr.days || 0) + 1, firstSeen: pr.firstSeen || Date.now()});
+    await S.db.doc('visits/' + today + '__' + key(me)).set({day: today, user: me, platform: platform(), t: Date.now()});
+  } catch (e) {}
+}
+function panel() {
+  if (!S.canEdit) return '<p class="note">Só o administrador vê o painel.</p>';
+  const now = Date.now(), D = 864e5, days = [...Array(30)].map((_, i) => dayKey(now - (29 - i) * D)), today = days[29];
+  const vis = S.visits || [], byDay = {}; vis.forEach(v => { (byDay[v.day] = byDay[v.day] || new Set()).add(v.user); });
+  const uniq = n => { const s2 = new Set(); days.slice(30 - n).forEach(d => (byDay[d] || []).forEach(u => s2.add(u))); return s2.size; };
+  const profs = Object.values(S.profiles).filter(p => p.uid && p.name), total = profs.length;
+  const new7 = profs.filter(p => (p.firstSeen || 0) > now - 7 * D).length;
+  const posts = S.raw && S.raw.posts || S.posts, cm = S.raw && S.raw.comments || S.comments;
+  const inDays = (arr, f) => days.map(d => arr.filter(x => dayKey(f(x)) === d).length);
+  const postsD = inDays(posts, x => x.created), cmD = inDays(cm, x => x.created), actD = days.map(d => (byDay[d] || new Set()).size);
+  const bars = (vals, cls) => { const mx = Math.max(1, ...vals); return `<div class="chart">${vals.map((v, i) => `<i class="${v ? cls : 'z'}" style="height:${Math.max(3, v / mx * 100)}%" title="${days[i]}: ${v}">${v && (i === 29 || v === mx) ? `<span>${v}</span>` : ''}</i>`).join('')}</div><div class="blab"><span>${esc(days[0].slice(8) + '/' + days[0].slice(5, 7))}</span><span>hoje</span></div>`; };
+  const pc = {}; profs.forEach(p => { const k = p.platform || 'desconhecido'; pc[k] = (pc[k] || 0) + 1; });
+  const pmx = Math.max(1, ...Object.values(pc));
+  const since = now - 30 * D, score = {};
+  posts.filter(x => x.created > since).forEach(x => score[x.author] = (score[x.author] || 0) + 3);
+  cm.filter(x => x.created > since).forEach(x => score[x.author] = (score[x.author] || 0) + 1);
+  const top = Object.entries(score).filter(([u]) => prof(u).name).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const nPost = k => posts.filter(x => k ? x.kind === k : true).length, tracked = Object.keys(byDay).length;
+  return `<div class="ahead"><h2>Painel do Poeira</h2><p>Atualizado agora · ${tracked ? 'visitas registradas desde ' + esc(Object.keys(byDay).sort()[0].split('-').reverse().join('/')) : 'as visitas começam a ser contadas a partir de hoje'}</p></div>
+  <div class="kpis"><div class="kpi"><b>${total}</b><span>usuários cadastrados</span>${new7 ? `<br><em>+${new7} nos últimos 7 dias</em>` : ''}</div>
+    <div class="kpi"><b>${(byDay[today] || new Set()).size}</b><span>ativos hoje</span></div>
+    <div class="kpi"><b>${uniq(7)}</b><span>ativos nos últimos 7 dias</span></div>
+    <div class="kpi"><b>${uniq(30)}</b><span>ativos nos últimos 30 dias</span></div></div>
+  <h2 class="sec">Pessoas ativas por dia</h2>${bars(actD, 'a')}
+  <h2 class="sec">Publicações e comentários por dia</h2>${bars(days.map((_, i) => postsD[i] + cmD[i]), 't')}
+  <h2 class="sec">Como acessam</h2>${Object.entries(pc).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="hrow"><span>${esc(PLATS[k] || 'Ainda não registrado')}</span><span class="tr"><i style="width:${v / pmx * 100}%"></i></span><b>${v}</b></div>`).join('')}
+  <h2 class="sec">Conteúdo</h2><div class="kpis">
+    <div class="kpi"><b>${nPost('foto')}</b><span>fotos e vídeos</span></div><div class="kpi"><b>${nPost('prova') + nPost('trilha')}</b><span>provas e trilhas</span></div>
+    <div class="kpi"><b>${cm.length}</b><span>comentários</span></div><div class="kpi"><b>${(S.likes || []).length}</b><span>curtidas</span></div>
+    <div class="kpi"><b>${(S.ads || []).filter(a => !a.sold).length}</b><span>anúncios ativos</span></div><div class="kpi"><b>${(S.teams || []).length}</b><span>equipes</span></div>
+    <div class="kpi"><b>${(S.follows || []).length}</b><span>conexões (seguir)</span></div><div class="kpi"><b>${(S.going || []).length}</b><span>presenças confirmadas</span></div></div>
+  <h2 class="sec">Mais engajados (30 dias)</h2>${top.length ? top.map(([u, sc], i) => `<div class="row"><b style="width:1.6em;text-align:right;color:var(--soft)">${i + 1}</b><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 38)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b><small>${posts.filter(x => x.author === u && x.created > since).length} publicações · ${cm.filter(x => x.author === u && x.created > since).length} comentários${prof(u).days ? ' · ' + prof(u).days + (prof(u).days === 1 ? ' dia' : ' dias') + ' de visita' : ''}</small></button></div>`).join('') : '<p class="note">Ainda sem movimento nos últimos 30 dias.</p>'}
+  <p class="note" style="font-size:13px">"Ativos" = pessoas que abriram o app no dia. Os números de visitas começaram a ser registrados a partir desta versão.</p>`;
 }
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
@@ -987,6 +1039,7 @@ function profile(uid) {
   if (!own && S.me) out += `<div class="pbtns" style="margin-top:-4px"><button class="btn sm ghost" data-act="block" data-uid="${esc(uid)}">Bloquear</button></div>`;
   out += `<div class="ptabs"><button data-act="ptab" data-f="grid" class="${tab === 'grid' ? 'on' : ''}" aria-label="Publicações">${I.grid}</button><button data-act="ptab" data-f="ev" class="${tab === 'ev' ? 'on' : ''}" aria-label="Provas e trilhas">${I.flag}</button><button data-act="ptab" data-f="tag" class="${tab === 'tag' ? 'on' : ''}" aria-label="Fotos em que aparece">${I.people}</button>${own ? `<button data-act="ptab" data-f="saved" class="${tab === 'saved' ? 'on' : ''}" aria-label="Salvos">${I.save}</button>` : ''}</div>`;
   out += list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<p class="note">${tab === 'grid' ? 'Nenhuma publicação ainda.' : tab === 'tag' ? 'Nenhuma foto marcada ainda.' : tab === 'ev' ? 'Nenhuma prova ou trilha ainda.' : 'Toque no marcador de um post para salvar aqui.'}</p>`;
+  if (own && S.canEdit) out += `<div class="pbtns" style="margin-top:12px"><button class="btn" data-act="panel">📊 Painel do app</button></div>`;
   if (own && S.canEdit) {
     const rep = S.reports.filter(r => r.kind !== 'ad').map(r => ({r, p: S.posts.find(p => p.id === r.post)})), repAds = S.reports.filter(r => r.kind === 'ad').map(r => ({r, a: (S.ads || []).find(a => a.id === r.post)}));
     out += `<h2 class="sec">Pedidos de organizador</h2>` + ((S.orgReqs || []).filter(q => !isVer(q.uid)).length ? S.orgReqs.filter(q => !isVer(q.uid)).map(q => `<div class="rep"><b>${esc(nm(q.uid))}</b> (${esc(roleTxt(prof(q.uid).role))}) pediu autorização para divulgar provas e trilhas.<div><button class="btn sm" data-act="prof" data-uid="${esc(q.uid)}">Ver perfil</button><button class="btn sm" data-act="approve" data-uid="${esc(q.uid)}">Autorizar</button><button class="btn sm ghost" data-act="deny" data-uid="${esc(q.uid)}">Recusar</button></div></div>`).join('') : '<p class="note">Nenhum pedido pendente.</p>');
@@ -1018,7 +1071,7 @@ const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.m
 function header() {
   const r = S.route;
   if (!S.me) return `<span class="logo">POEI<i>R</i>A</span>`;
-  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'album' ? 'Álbum' : r.t === 'ads' ? 'Classificados' : r.t === 'team' ? 'Equipe' : r.t === 'ad' ? 'Anúncio' : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
+  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'album' ? 'Álbum' : r.t === 'ads' ? 'Classificados' : r.t === 'team' ? 'Equipe' : r.t === 'panel' ? 'Painel' : r.t === 'ad' ? 'Anúncio' : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
   if (r.t === 'home') return `<span class="logo">POEI<i>R</i>A</span><button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>`;
   return `<span class="ttl">${r.t === 'explore' ? 'Explorar' : r.t === 'events' ? 'Provas e trilhas' : r.t === 'prof' ? esc(nm(r.uid)) : ''}</span>${r.t === 'prof' && r.uid === S.me ? `<button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>` : ''}`;
 }
@@ -1041,6 +1094,7 @@ function render() {
     r.t === 'album' ? album(r.id) :
     r.t === 'ads' ? adsView() :
     r.t === 'team' ? teamView(r.id) :
+    r.t === 'panel' ? panel() :
     r.t === 'ad' ? adView(r.id) :
     r.t === 'post' ? ((p => p ? postCard(p) : '<p class="note">Esta publicação foi removida.</p>')(S.posts.find(p => p.id === r.id))) : '';
   for (const [k, vals] of keep) { const f = [...document.querySelectorAll('#main form')].find(x => fk(x) === k); if (f) { vals.forEach(([n, v]) => { if (f.elements[n]) f.elements[n].value = v; }); if (ak && ak[0] === k && f.elements[ak[1]]) f.elements[ak[1]].focus({preventScroll: true}); } }
@@ -1340,6 +1394,7 @@ document.addEventListener('click', async e => {
       try { await setBlocks([...new Set([...(S.blocks || []), uid])]); if (isFol(uid)) await toggle('follows', S.me + '__' + uid, true, null); S.menu = null; toast(nm(uid) + ' foi bloqueado(a)'); } catch (er) { toast(er && /permission/.test(er.code || '') ? 'Falta publicar as regras novas do Firebase.' : 'Não foi possível bloquear.'); } break; }
     case 'unblock': try { await setBlocks((S.blocks || []).filter(x => x !== uid)); toast('Desbloqueado'); } catch (er) { toast('Não foi possível desbloquear.'); } break;
     case 'editcap': S.editCap = S.editCap === id ? null : id; S.menu = null; render(); { const f = document.getElementById('cap-' + id); if (f) f.elements.caption.focus(); } break;
+    case 'panel': go({t: 'panel'}); break;
     case 'team': go({t: 'team', id}); break;
     case 'tnew': openTeamSheet(null); break;
     case 'tedit': openTeamSheet((S.teams || []).find(x => x.id === id)); break;
@@ -1480,11 +1535,13 @@ if (auth) {
     unsubs.push(sub(db.collection('teams').limit(300), d => { S.teams = d; }, true));
     unsubs.push(sub(db.collection('seeking').limit(1000), d => { S.seeking = d; }, true));
     unsubs.push(sub(db.collection('verified').limit(500), d => { S.verified = {}; d.forEach(x => { if (x.uid) S.verified[x.uid] = true; }); }, true));
+    if (S.canEdit) unsubs.push(sub(db.collection('visits').where('day', '>=', dayKey(Date.now() - 30 * 864e5)).limit(10000), d => { S.visits = d; }, true));
     if (S.canEdit) unsubs.push(sub(db.collection('orgRequests').limit(200), d => { S.orgReqs = d.filter(x => x.uid); }, true));
     else unsubs.push(sub(db.collection('orgRequests').where('uid', '==', u.uid).limit(1), d => { S.myReq = d.length > 0; }, true));
     unsubs.push(sub(db.collection('profiles').limit(1000), (d, snap) => {
       S.profiles = {}; d.forEach(p => { if (p.uid) S.profiles[p.uid] = p; });
       if (!snap.metadata.fromCache && !S.onboard && !prof(S.me).name) { S.onboard = true; S.stack = []; S.route = {t: 'prof', uid: S.me}; S.editing = true; }
+      if (!snap.metadata.fromCache && prof(S.me).name) setTimeout(trackVisit, 1500);
     }));
     S.deep = (location.hash.match(/^#post-([A-Za-z0-9]+)$/) || [])[1] || S.deep || null;
     if (S.canEdit) unsubs.push(sub(db.collection('reports').orderBy('created', 'desc').limit(200), d => S.reports = d));
