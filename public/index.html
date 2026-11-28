@@ -256,7 +256,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 
 <div class="sheet" id="sheet" hidden><form class="sbox" id="cf">
   <div class="grab"></div><h2>Nova publicação</h2>
-  <div class="seg kseg"><button type="button" data-act="kind" data-k="foto" class="on">Foto</button><button type="button" data-act="kind" data-k="prova">Prova</button><button type="button" data-act="kind" data-k="trilha">Trilha</button></div>
+  <div class="seg kseg"><button type="button" data-act="kind" data-k="foto" class="on">Foto</button><button type="button" data-act="kind" data-k="prova">Prova</button><button type="button" data-act="kind" data-k="trilha">Trilha</button><button type="button" data-act="kind" data-k="pista">Pista</button></div>
   <p class="note" id="orgnote" style="margin:0" hidden></p>
   <label class="pick"><input type="file" accept="image/*,video/*" multiple id="cfile"><span id="cpick">Escolher fotos (até 5) ou um vídeo (até 15 s)</span></label>
   <div class="thumbs" id="cthumbs"></div>
@@ -902,6 +902,8 @@ function openVenueSheet(v) {
   $('#vcoverprev').outerHTML = v && v.cover ? `<img class="tlogo sm" id="vcoverprev" ${src(v.cover)} alt="">` : '<span class="tlogo sm" id="vcoverprev">🏞️</span>';
   $('#vsheet').hidden = false; loadImgs($('#vsheet'));
 }
+function pistaGo() { const mv = (S.venues || []).filter(v => v.owner === S.me);
+  if (!mv.length) { openVenueSheet(null); toast('Cadastre sua pista primeiro'); } else if (mv.length === 1) openDaysSheet(mv[0]); else { tab('explore'); toast('Escolha a pista em Pistas'); } }
 function dayRow(d) { return `<div class="drow"><label class="fl dday">Dia<input type="date" name="d" value="${esc(d || '')}"></label><label class="fl">Início<input type="time" name="t1" value="14:00"></label><label class="fl">Fim<input type="time" name="t2" value="18:00"></label><button type="button" class="x" data-act="ddelrow" aria-label="Remover dia">✕</button><input class="dpromo" type="text" name="promo" maxlength="80" placeholder="Promoção do dia (opcional), ex.: 2ª volta grátis"></div>`; }
 function openDaysSheet(v) { S.dVenue = v.id; $('#df').reset(); $('#dmsg').textContent = ''; $('#dfsub').textContent = v.name; $('#drows').innerHTML = dayRow('') + dayRow(''); $('#dsheet').hidden = false; }
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
@@ -1466,9 +1468,10 @@ document.addEventListener('click', async e => {
         S.hasPass = true; i.value = ''; render(); toast('Senha salva! Agora entre com ' + u.email + ' e essa senha no app.');
       } catch (er) { toast(AUTHERR[er && er.code] || 'Não foi possível salvar a senha' + (er && er.code ? ' (' + er.code + ')' : '') + '.'); }
       break; }
-    case 'new': openSheet(S.route.t === 'events' ? S.evTab : 'foto'); break;
+    case 'new': if (S.route.t === 'events' && S.evTab === 'pista' && canEv()) pistaGo(); else openSheet(S.route.t === 'events' && S.evTab !== 'pista' ? S.evTab : 'foto'); break;
     case 'close': $('#sheet').hidden = true; break;
-    case 'kind': S.kind = t.dataset.k; syncKind(); break;
+    case 'kind': if (t.dataset.k === 'pista') { closeSheet($('#sheet')); pistaGo(); break; }
+      S.kind = t.dataset.k; syncKind(); break;
     case 'feed': S.feed = t.dataset.f; render(); break;
     case 'ex': S.ex = t.dataset.f; render(); break;
     case 'evtab': S.evTab = t.dataset.f; render(); break;
