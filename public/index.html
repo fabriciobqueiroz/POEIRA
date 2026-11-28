@@ -162,6 +162,10 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 .fl{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--soft)}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;color:var(--ink)}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+.withp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:0 14px 4px;font-size:14px;color:var(--soft)}.withp svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}.chips2 button{border:0;border-radius:99px;background:var(--sand);padding:6px 10px;font-weight:600;font-size:14px;min-height:34px}
+.albumb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:var(--sand);padding:10px 14px;font-weight:700;min-height:46px;text-align:left}.albumb span{color:var(--soft);font-weight:600}
+.ahead{padding:14px}.ahead h2{margin:0;font:800 28px/1.05 var(--C)}.ahead p{margin:4px 0 0;color:var(--soft)}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -206,6 +210,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   </div>
   <textarea id="ccap" placeholder="Escreva uma legenda… use @ para marcar alguém" maxlength="1500"></textarea>
   <select id="ctag" aria-label="Marcar evento"></select>
+  <div id="cpeoplebox" class="pfo"><input type="text" id="cpeople" placeholder="Marcar pessoas na foto (digite o nome)" autocomplete="off"><div class="chips2" id="cchips" style="margin-top:6px"></div></div>
   <div class="two"><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn" id="cgo">Publicar</button></div>
   <p class="msg" id="cmsg"></p>
 </form></div>
@@ -383,6 +388,8 @@ const I = {
   flag: ic('<path d="M5 21V4m0 0h12l-2.5 4L17 12H5"/>'),
   heart: ic('<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>'),
   chat: ic('<path d="M20 12a8 8 0 0 1-11.8 7L4 20l1-4.2A8 8 0 1 1 20 12z"/>'),
+  share: ic('<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>'),
+  people: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>'),
   save: ic('<path d="M6 3h12v18l-6-4.5L6 21z"/>'),
   dots: ic('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'),
   back: ic('<path d="M15 5l-7 7 7 7"/>'),
@@ -471,6 +478,19 @@ function rich(text, mentions) {
   });
   return h;
 }
+const albumOf = id => { const e = S.posts.find(x => x.id === id); return S.posts.filter(x => !isEv(x) && imgsOf(x).length && evOfTag(x) === e); };
+const APP_URL = 'https://fabriciobqueiroz.github.io/POEIRA/';
+function shareText(p) {
+  const link = APP_URL + '#post-' + p.id;
+  if (isEv(p)) { const e = p.event; return [`🏁 ${e.name}`, [fdate(e.date) + (e.time ? ' às ' + e.time : ''), evCity(e)].filter(Boolean).join(' · '), [e.km ? e.km + ' km' : '', e.level].filter(Boolean).join(' · '), e.link ? 'Inscrição: ' + e.link : '', 'Veja no Poeira: ' + link].filter(Boolean).join('\n'); }
+  const tg = evOfTag(p);
+  return [`📸 ${nm(p.author)} no Poeira${tg ? ' · ' + tg.event.name : ''}`, p.caption ? '“' + p.caption.slice(0, 140) + '”' : '', 'Veja: ' + link].filter(Boolean).join('\n');
+}
+function sharePost(p) {
+  const text = shareText(p), wa = 'https://wa.me/?text=' + encodeURIComponent(text);
+  if (NATIVE) { location.href = wa; return; }
+  const w = window.open(wa, '_blank'); if (!w) location.href = wa;
+}
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
 const inscBtn = (ev, sm) => ev.link && /^https?:\/\//i.test(ev.link) ? `<a class="insc${sm ? ' sm' : ''}" ${linkAttrs(ev.link)}>${sm ? 'Inscrição' : 'Fazer inscrição'} ↗</a>` : '';
@@ -496,12 +516,15 @@ function postCard(p) {
   ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${ev && p.author === S.me ? `<button data-act="editlink" data-id="${esc(p.id)}">${p.event.link ? 'Editar link de inscrição' : 'Adicionar link de inscrição'}</button>` : ''}${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
   ${media(p)}
   ${ev ? evStrip(p) : ''}
+  ${ev ? ((n) => `<button class="albumb" data-act="album" data-id="${esc(p.id)}">${I.tag.replace('<svg', '<svg width="16" height="16" fill="currentColor"')} Álbum ${p.kind === 'trilha' ? 'da trilha' : 'da prova'}<span>${n ? n + (n === 1 ? ' foto' : ' fotos') + ' ›' : 'adicione a primeira foto ›'}</span></button>`)(albumOf(p.id).length) : ''}
   <div class="acts"><button class="ib${liked(p.id) ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}" aria-label="Curtir">${I.heart}</button>
     <button class="ib" data-act="cmt" data-id="${esc(p.id)}" aria-label="Comentar">${I.chat}</button><span class="sp"></span>
+    <button class="ib" data-act="share" data-id="${esc(p.id)}" aria-label="Compartilhar no WhatsApp">${I.share}</button>
     <button class="ib${saved(p.id) ? ' on' : ''}" data-act="save" data-id="${esc(p.id)}" aria-label="Salvar">${I.save}</button></div>
   ${lk.length ? `<p class="line lk">${first ? `Curtido por <button class="lnk" data-act="prof" data-uid="${esc(first.user)}">${esc(nm(first.user))}</button>${lk.length === 2 ? ' e outra pessoa' : lk.length > 2 ? ` e outras ${lk.length - 1} pessoas` : ''}` : 'Você curtiu'}</p>` : ''}
   ${p.caption ? `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(p.author)}">${esc(nm(p.author))}</button> ${rich(p.caption, p.mentions)}</p>` : ''}
-  ${tg ? `<button class="tagb" data-act="post" data-id="${esc(tg.id)}">${I.tag}${esc(tg.event.name)}</button>` : ''}
+  ${(p.people || []).length ? `<div class="withp">${I.people}<span>Com</span>${p.people.map((u, i) => `<button class="men" data-act="prof" data-uid="${esc(u)}">${esc(prof(u).name || 'Piloto')}</button>${i < p.people.length - 2 ? ',' : i === p.people.length - 2 ? ' e' : ''}`).join(' ')}</div>` : ''}
+  ${tg ? `<button class="tagb" data-act="album" data-id="${esc(tg.id)}">${I.tag}${esc(tg.event.name)} · ver álbum</button>` : ''}
   ${cm.length > 2 ? `<button class="more" data-act="cmt" data-id="${esc(p.id)}">Ver todos os ${cm.length} comentários</button>` : ''}
   ${cm.slice(-2).map(c => `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(c.author)}">${esc(nm(c.author))}</button> ${rich(c.text, c.mentions)}</p>`).join('')}
   <span class="when">${ago(p.created)}</span>
@@ -573,12 +596,21 @@ function activity() {
     ...S.going.filter(g => my.has(g.post) && g.user !== S.me).map(g => ({u: g.user, t: g.created || 0, txt: 'confirmou presença em ' + ((P(g.post) || {}).event || {}).name + '.', p: g.post})),
     ...S.follows.filter(f => f.to === S.me).map(f => ({u: f.from, t: f.created || 0, txt: 'começou a seguir você.', f: 1})),
     ...S.posts.filter(p => p.author !== S.me && (p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'mencionou você numa publicação.', p: p.id})),
+    ...S.posts.filter(p => p.author !== S.me && (p.people || []).includes(S.me) && !(p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'marcou você numa foto.', p: p.id})),
     ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && S.posts.some(p => p.id === c.post)).map(c => ({u: c.author, t: c.created, txt: 'mencionou você: ' + c.text, p: c.post, c: 1}))
   ].sort((a, b) => b.t - a.t).slice(0, 80);
   if (!it.length) return emptyBox('Nenhuma atividade ainda', 'Quando curtirem, comentarem, mencionarem ou seguirem você, aparece aqui.');
   return it.map(a => { const p = a.p && P(a.p), im = p && imgsOf(p)[0] && thumbOf(imgsOf(p)[0]);
     return `<div class="act"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(a.u)}">${av(a.u, 44)}</button><p><b>${esc(nm(a.u))}</b> ${esc(a.txt)} <small>${ago(a.t)}</small></p>
     ${a.f ? followBtn(a.u) : p ? `<button class="th" data-act="post" data-id="${esc(p.id)}">${im ? `<img class="th" ${src(im)} alt="">` : ''}</button>` : ''}</div>`; }).join('');
+}
+function album(id) {
+  const e = S.posts.find(x => x.id === id);
+  if (!e || !isEv(e)) return '<p class="note">Este evento foi removido.</p>';
+  const list = albumOf(id), ppl = new Set(list.map(x => x.author));
+  return `<div class="ahead"><h2>${esc(e.event.name)}</h2><p>${esc([fdate(e.event.date), evCity(e.event)].filter(Boolean).join(' · '))}</p><p>${list.length} ${list.length === 1 ? 'foto' : 'fotos'} de ${ppl.size} ${ppl.size === 1 ? 'pessoa' : 'pessoas'}</p></div>
+  <div class="pbtns"><button class="btn" data-act="addalbum" data-id="${esc(id)}">Adicionar foto ao álbum</button><button class="btn ghost" data-act="post" data-id="${esc(id)}">Ver ${e.kind === 'trilha' ? 'a trilha' : 'a prova'}</button></div>
+  ${list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<p class="note">Ainda não tem fotos. Quem foi pode adicionar as suas: na publicação, escolha "${esc(e.event.name)}" em Marcar prova ou trilha.</p>`}`;
 }
 function folList(uid, mode) {
   const ids = mode === 'seguidores' ? followers(uid).map(f => f.from) : following(uid).map(f => f.to);
@@ -591,7 +623,7 @@ function profile(uid) {
   const pr = prof(uid), own = uid === S.me, ps = S.posts.filter(p => p.author === uid);
   let tab = S.ptab; if (tab === 'saved' && !own) tab = 'grid';
   const evIds = new Set(S.going.filter(g => g.user === uid).map(g => g.post));
-  const list = tab === 'grid' ? ps : tab === 'ev' ? S.posts.filter(p => isEv(p) && (evIds.has(p.id) || p.author === uid)) : S.saves.filter(s => s.user === S.me).map(s => S.posts.find(p => p.id === s.post)).filter(Boolean);
+  const list = tab === 'grid' ? ps : tab === 'tag' ? S.posts.filter(p => (p.people || []).includes(uid)) : tab === 'ev' ? S.posts.filter(p => isEv(p) && (evIds.has(p.id) || p.author === uid)) : S.saves.filter(s => s.user === S.me).map(s => S.posts.find(p => p.id === s.post)).filter(Boolean);
   const meta = [pr.role === 'organizador' ? 'Organizador' : 'Competidor', pr.vehicle, pr.team, pr.number ? 'nº ' + pr.number : ''].filter(Boolean).join(' · ');
   let out = `<div class="prof">${av(uid, 86)}<div class="cnts"><div><b>${ps.length}</b><span>posts</span></div><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguidores"><b>${followers(uid).length}</b><span>seguidores</span></button><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguindo"><b>${following(uid).length}</b><span>seguindo</span></button></div></div>
   <div class="bio"><h2>${esc(nm(uid))}${pr.role === 'organizador' ? '<span class="badge">Organizador</span>' : ''}</h2><p class="m">${esc(meta)}</p>${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
@@ -607,8 +639,8 @@ function profile(uid) {
     ${S.email ? `<label>${S.hasPass ? 'Trocar senha' : 'Criar senha para entrar com e-mail (app do Android e atalho do iPhone)'}<div class="pw"><input type="password" id="newpass" placeholder="Nova senha (mínimo 6)" autocomplete="new-password" minlength="6"><button type="button" class="eye" data-act="eye" aria-label="Mostrar senha">ver</button></div></label><button class="btn ghost" type="button" data-act="setpass">${S.hasPass ? 'Trocar senha' : 'Criar senha'}</button>` : ''}
     <button class="btn ghost" type="button" data-act="logout">Sair da conta</button>
     <small style="color:var(--soft);overflow-wrap:anywhere">${S.email ? 'Conta: ' + esc(S.email) + '<br>' : ''}Seu código de usuário (para virar administrador): ${esc(S.me)}<br>Versão do app: ${esc(APP_VERSION === 'APP' + 'VERSION' ? 'web' : APP_VERSION)}</small></form>`;
-  out += `<div class="ptabs"><button data-act="ptab" data-f="grid" class="${tab === 'grid' ? 'on' : ''}" aria-label="Publicações">${I.grid}</button><button data-act="ptab" data-f="ev" class="${tab === 'ev' ? 'on' : ''}" aria-label="Provas e trilhas">${I.flag}</button>${own ? `<button data-act="ptab" data-f="saved" class="${tab === 'saved' ? 'on' : ''}" aria-label="Salvos">${I.save}</button>` : ''}</div>`;
-  out += list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<p class="note">${tab === 'grid' ? 'Nenhuma publicação ainda.' : tab === 'ev' ? 'Nenhuma prova ou trilha ainda.' : 'Toque no marcador de um post para salvar aqui.'}</p>`;
+  out += `<div class="ptabs"><button data-act="ptab" data-f="grid" class="${tab === 'grid' ? 'on' : ''}" aria-label="Publicações">${I.grid}</button><button data-act="ptab" data-f="ev" class="${tab === 'ev' ? 'on' : ''}" aria-label="Provas e trilhas">${I.flag}</button><button data-act="ptab" data-f="tag" class="${tab === 'tag' ? 'on' : ''}" aria-label="Fotos em que aparece">${I.people}</button>${own ? `<button data-act="ptab" data-f="saved" class="${tab === 'saved' ? 'on' : ''}" aria-label="Salvos">${I.save}</button>` : ''}</div>`;
+  out += list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<p class="note">${tab === 'grid' ? 'Nenhuma publicação ainda.' : tab === 'tag' ? 'Nenhuma foto marcada ainda.' : tab === 'ev' ? 'Nenhuma prova ou trilha ainda.' : 'Toque no marcador de um post para salvar aqui.'}</p>`;
   if (own && S.canEdit) {
     const rep = S.reports.map(r => ({r, p: S.posts.find(p => p.id === r.post)}));
     out += `<h2 class="sec">Moderação</h2>` + (rep.length ? rep.map(({r, p}) => `<div class="rep"><b>${esc(nm(r.by))}</b> denunciou ${p ? `a publicação de <b>${esc(nm(p.author))}</b>: “${esc((p.caption || (p.event && p.event.name) || 'sem legenda').slice(0, 80))}”` : 'uma publicação já removida'}
@@ -634,11 +666,11 @@ const lmsg = (e, ok) => { const m = $('#lmsg'); if (m) m.textContent = ok || AUT
 function lfVals() { const f = $('#lf'); return f ? [f.elements.email.value.trim(), f.elements.pass.value] : ['', '']; }
 
 /* ---------- shell ---------- */
-const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.me).map(p => p.id)); return [...S.likes.filter(l => my.has(l.post) && l.user !== S.me), ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({created: c.created})), ...S.going.filter(g => my.has(g.post) && g.user !== S.me), ...S.follows.filter(f => f.to === S.me), ...S.posts.filter(p => p.author !== S.me && (p.mentions || []).includes(S.me)), ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && !my.has(c.post))].filter(x => (x.created || 0) > S.seen).length; };
+const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.me).map(p => p.id)); return [...S.likes.filter(l => my.has(l.post) && l.user !== S.me), ...S.comments.filter(c => my.has(c.post) && c.author !== S.me).map(c => ({created: c.created})), ...S.going.filter(g => my.has(g.post) && g.user !== S.me), ...S.follows.filter(f => f.to === S.me), ...S.posts.filter(p => p.author !== S.me && ((p.mentions || []).includes(S.me) || (p.people || []).includes(S.me))), ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && !my.has(c.post))].filter(x => (x.created || 0) > S.seen).length; };
 function header() {
   const r = S.route;
   if (!S.me) return `<span class="logo">POEI<i>R</i>A</span>`;
-  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
+  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'album' ? 'Álbum' : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
   if (r.t === 'home') return `<span class="logo">POEI<i>R</i>A</span><button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>`;
   return `<span class="ttl">${r.t === 'explore' ? 'Explorar' : r.t === 'events' ? 'Provas e trilhas' : r.t === 'prof' ? esc(nm(r.uid)) : ''}</span>${r.t === 'prof' && r.uid === S.me ? `<button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>` : ''}`;
 }
@@ -658,6 +690,7 @@ function render() {
   const r = S.route;
   $('#main').innerHTML = !CONFIG_OK ? setup() : !S.me ? (S.status === 'login' ? login() : '<p class="note">Carregando…</p>') : r.t === 'home' ? home() : r.t === 'explore' ? explore() : r.t === 'events' ? events() : r.t === 'act' ? activity() : r.t === 'prof' ? profile(r.uid) :
     r.t === 'fol' ? folList(r.uid, r.m) :
+    r.t === 'album' ? album(r.id) :
     r.t === 'post' ? ((p => p ? postCard(p) : '<p class="note">Esta publicação foi removida.</p>')(S.posts.find(p => p.id === r.id))) : '';
   for (const [k, vals] of keep) { const f = [...document.querySelectorAll('#main form')].find(x => fk(x) === k); if (f) { vals.forEach(([n, v]) => { if (f.elements[n]) f.elements[n].value = v; }); if (ak && ak[0] === k && f.elements[ak[1]]) f.elements[ak[1]].focus({preventScroll: true}); } }
   const sf = $('#sf'); if (sf && !keep.some(k => k[0] === 'sf')) sf.elements.q.value = S.q;
@@ -714,19 +747,21 @@ async function shrink(f, max = 1600) {
     c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     return await new Promise(res => c.toBlob(b => res(b || f), 'image/jpeg', 0.82)); } catch (e) { return f; }
 }
-function openSheet(kind) {
+function renderChips() { const c = $('#cchips'); if (c) c.innerHTML = (S.people || []).map(u => `<button type="button" data-act="untag" data-uid="${esc(u)}">${esc(prof(u).name || 'Piloto')} ✕</button>`).join(''); }
+function openSheet(kind, tagEvent) {
   if (!need()) return;
-  S.kind = kind || 'foto'; S.files = []; S.video = null;
+  S.kind = kind || 'foto'; S.files = []; S.video = null; S.people = []; renderChips();
   $('#cf').reset(); $('#cthumbs').innerHTML = ''; $('#cmsg').textContent = '';
   const evs = S.posts.filter(isEv);
   $('#ctag').innerHTML = '<option value="">Marcar prova ou trilha (opcional)</option>' + evs.map(p => `<option value="${esc(p.id)}">${kindL(p.kind)}: ${esc(p.event.name)}</option>`).join('');
   $('#ccity').innerHTML = '<option value="">Cidade</option>' + citiesAll().map(c => `<option>${esc(c)}</option>`).join('') + '<option value="__new">+ Cadastrar nova cidade</option>'; $('#cnewcity').hidden = true;
+  if (tagEvent) $('#ctag').value = tagEvent;
   syncKind(); $('#sheet').hidden = false;
 }
 function syncKind() {
   const f = $('#cf'); f.classList.toggle('isev', S.kind !== 'foto'); f.classList.toggle('istrilha', S.kind === 'trilha');
   document.querySelectorAll('.kseg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.kind));
-  $('#ctag').hidden = S.kind !== 'foto';
+  $('#ctag').hidden = S.kind !== 'foto'; $('#cpeoplebox').hidden = S.kind !== 'foto';
   $('#cname').placeholder = S.kind === 'trilha' ? 'Nome da trilha' : 'Nome da prova';
   $('#cpick').textContent = S.video ? '1 vídeo escolhido · toque para trocar' : S.files.length ? `${S.files.length} ${S.files.length === 1 ? 'foto escolhida' : 'fotos escolhidas'} · toque para trocar` : S.kind === 'foto' ? 'Escolher fotos (até 5) ou um vídeo (até 15 s)' : 'Fotos de capa ou vídeo (opcional)';
 }
@@ -763,7 +798,7 @@ $('#cf').addEventListener('submit', async e => {
     for (let k = 0; k < S.files.length; k++) { msg.textContent = `Enviando foto ${k + 1} de ${S.files.length}…`; const r = await S.assets.upload(await shrink(S.files[k])); imgs.push(r.id); }
     msg.textContent = 'Publicando…';
     const tagId = isE ? '' : $('#ctag').value, tp = tagId && S.posts.find(p => p.id === tagId);
-    const data = {author: S.me, created: Date.now(), kind: S.kind, caption: $('#ccap').value.trim(), mentions: findMentions($('#ccap').value), imgs, tagId, tag: tp ? tp.event.name : ''};
+    const data = {people: S.kind === 'foto' ? (S.people || []).slice(0, 20) : [], author: S.me, created: Date.now(), kind: S.kind, caption: $('#ccap').value.trim(), mentions: findMentions($('#ccap').value), imgs, tagId, tag: tp ? tp.event.name : ''};
     if (ev) data.event = ev;
     await S.db.collection('posts').add(data);
     $('#sheet').hidden = true; S.feed = 'all'; tab('home'); toast('Publicado!');
@@ -776,8 +811,9 @@ const MB = {el: null, start: 0};
 function mentionQuery(el) { const v = el.value, c = el.selectionStart ?? v.length, before = v.slice(0, c), i = before.lastIndexOf('@'); if (i < 0 || (i > 0 && !/\s/.test(before[i - 1]))) return null; const q = before.slice(i + 1); if (q.length > 30 || /\n/.test(q) || /\s{2}/.test(q)) return null; return {i, q}; }
 function hideMB() { $('#mbox').hidden = true; MB.el = null; }
 function showMB(el) {
-  const m = mentionQuery(el); if (!m) return hideMB();
-  const q = m.q.toLowerCase(), list = mentionable().map(u => [u, prof(u).name]).filter(([, n]) => n.toLowerCase().split(/\s+/).some(w => w.startsWith(q)) || n.toLowerCase().startsWith(q)).sort((a, b) => (isFol(b[0]) - isFol(a[0])) || a[1].localeCompare(b[1], 'pt-BR')).slice(0, 6);
+  const pm = el.id === 'cpeople', m = pm ? {i: 0, q: el.value.trim()} : mentionQuery(el); if (!m || (pm && !m.q)) return hideMB();
+  MB.mode = pm ? 'people' : 'mention';
+  const q = m.q.toLowerCase(), list = mentionable().map(u => [u, prof(u).name]).filter(([u, n]) => !(pm && (S.people || []).includes(u)) && (n.toLowerCase().split(/\s+/).some(w => w.startsWith(q)) || n.toLowerCase().startsWith(q))).sort((a, b) => (isFol(b[0]) - isFol(a[0])) || a[1].localeCompare(b[1], 'pt-BR')).slice(0, 6);
   if (!list.length) return hideMB();
   MB.el = el; MB.start = m.i;
   const box = $('#mbox'); box.innerHTML = list.map(([u, n]) => `<button type="button" data-mention="${esc(u)}">${av(u, 34)}<span><b>${esc(n)}</b><small>${esc(sub2(u))}</small></span></button>`).join('');
@@ -786,9 +822,10 @@ function showMB(el) {
   if (r.top - top > 200) box.style.bottom = (window.innerHeight - r.top + 6) + 'px'; else box.style.top = (r.bottom + 6) + 'px';
   box.hidden = false; loadImgs(box);
 }
-document.addEventListener('input', e => { const el = e.target; if (el.id === 'ccap' || (el.form && (el.form.id === 'ccf' || el.form.classList.contains('cedit')))) showMB(el); });
+document.addEventListener('input', e => { const el = e.target; if (el.id === 'ccap' || el.id === 'cpeople' || (el.form && (el.form.id === 'ccf' || el.form.classList.contains('cedit')))) showMB(el); });
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-mention]');
+  if (b && MB.el && MB.mode === 'people') { e.preventDefault(); S.people = [...(S.people || []), b.dataset.mention]; MB.el.value = ''; renderChips(); hideMB(); return; }
   if (b && MB.el) { e.preventDefault(); const el = MB.el, u = b.dataset.mention, n = prof(u).name, c = el.selectionStart ?? el.value.length;
     el.value = el.value.slice(0, MB.start) + '@' + n + ' ' + el.value.slice(c); const pos = MB.start + n.length + 2; el.focus(); try { el.setSelectionRange(pos, pos); } catch (er) {} hideMB(); return; }
   if (!e.target.closest('#mbox')) hideMB();
@@ -843,6 +880,10 @@ document.addEventListener('click', async e => {
     case 'ex': S.ex = t.dataset.f; render(); break;
     case 'evtab': S.evTab = t.dataset.f; render(); break;
     case 'ptab': S.ptab = t.dataset.f; render(); break;
+    case 'share': { const p = S.posts.find(x => x.id === id); if (p) sharePost(p); break; }
+    case 'album': closeStory(); $('#csheet').hidden = true; S.cpost = null; go({t: 'album', id}); break;
+    case 'addalbum': openSheet('foto', id); break;
+    case 'untag': S.people = (S.people || []).filter(u => u !== uid); renderChips(); break;
     case 'vplay': playVid(t.closest('.vwrap').dataset.vid, t.closest('.vwrap')); break;
     case 'editlink': S.editLink = S.editLink === id ? null : id; render(); { const f = document.getElementById('lk-' + id); if (f) f.elements.link.focus(); } break;
     case 'menu': S.menu = S.menu === id || !id ? null : id; render(); break;
@@ -925,7 +966,8 @@ if (auth) {
     S.me = u.uid; S.authName = u.displayName || ''; S.email = u.email || ''; S.hasPass = (u.providerData || []).some(x => x.providerId === 'password'); S.canWrite = true; S.status = 'loading';
     try { S.canEdit = (await getDoc(doc(fs, 'admins/' + u.uid))).exists(); } catch (e) { S.canEdit = false; }
     const db = S.db;
-    unsubs.push(sub(db.collection('posts').orderBy('created', 'desc').limit(300), d => { const seen = new Set(); S.posts = d.filter(x => !seen.has(x.id) && seen.add(x.id)); }));
+    unsubs.push(sub(db.collection('posts').orderBy('created', 'desc').limit(300), d => { const seen = new Set(); S.posts = d.filter(x => !seen.has(x.id) && seen.add(x.id));
+      if (S.deep && S.posts.some(x => x.id === S.deep) && !S.onboard) { const id = S.deep; S.deep = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => go({t: 'post', id}), 0); } }));
     for (const c of ['likes', 'going', 'follows']) unsubs.push(sub(db.collection(c).limit(2000), d => S[c] = d));
     unsubs.push(sub(db.collection('saves').where('user', '==', u.uid).limit(1000), d => S.saves = d));
     unsubs.push(sub(db.collection('comments').orderBy('created', 'asc').limit(2000), d => S.comments = d));
@@ -933,6 +975,7 @@ if (auth) {
       S.profiles = {}; d.forEach(p => { if (p.uid) S.profiles[p.uid] = p; });
       if (!snap.metadata.fromCache && !S.onboard && !prof(S.me).name) { S.onboard = true; S.stack = []; S.route = {t: 'prof', uid: S.me}; S.editing = true; }
     }));
+    S.deep = (location.hash.match(/^#post-([A-Za-z0-9]+)$/) || [])[1] || S.deep || null;
     if (S.canEdit) unsubs.push(sub(db.collection('reports').orderBy('created', 'desc').limit(200), d => S.reports = d));
     render();
   });
