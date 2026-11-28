@@ -159,6 +159,9 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
 .vplay{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:30px;display:grid;place-items:center;padding-left:6px}.vwrap.loading .vplay{font-size:13px;padding:0;width:120px;border-radius:99px;height:44px}
 .vbadge{position:absolute;top:6px;right:6px;width:22px;height:22px;fill:#fff;filter:drop-shadow(0 1px 2px #0008)}
 .thumbs video{width:76px;height:95px;object-fit:cover;border-radius:8px;flex:none;background:#000}
+.fl{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--soft)}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;color:var(--ink)}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -192,7 +195,7 @@ nav .av{--s:28px}nav button.on .av{outline:2px solid var(--ink);outline-offset:1
   <div class="thumbs" id="cthumbs"></div>
   <div class="pf">
     <input type="text" id="cname" placeholder="Nome" maxlength="80">
-    <div class="two"><input type="date" id="cdate" aria-label="Data"><input type="time" id="ctime" aria-label="Horário"></div>
+    <div class="two"><label class="fl">Data<input type="date" id="cdate"></label><label class="fl">Horário<input type="time" id="ctime"></label></div>
     <select id="ccity" aria-label="Cidade"></select>
     <input type="text" id="cnewcity" placeholder="Nome da nova cidade" maxlength="40" hidden>
     <input type="text" id="cplace" placeholder="Ponto de encontro / local (opcional)" maxlength="80">
