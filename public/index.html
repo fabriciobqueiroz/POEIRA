@@ -196,6 +196,23 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .wx{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:14px}
 .wx .ic{font-size:30px;line-height:1}.wx .t{flex:1;line-height:1.3}.wx .t b{font-size:16px}.wx .t small{display:block;color:var(--soft)}
 .wx .mud{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}.mud.h{background:#7a4a2a;color:#fff}.mud.m{background:#b08050;color:#fff}.mud.l{background:var(--sand);color:var(--ink)}
+.banner2{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:6px 14px 4px;border:0;border-radius:14px;padding:12px 14px;background:var(--mud);color:#f6ead8;text-align:left}
+.banner2 b{display:block;font:800 20px/1.05 var(--C)}.banner2 small{color:#d9c4a8}.banner2 .e{font-size:28px}
+.adgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px 14px}
+.adc{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);padding:0;text-align:left;display:block;width:100%}
+.adc img,.adc .ph0{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--sand)}.adc .ph0{display:grid;place-items:center;font-size:34px}
+.adc div{padding:8px 10px}.adc b{display:block;font:800 18px var(--C);color:var(--clay)}.adc span{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adc small{color:var(--soft);font-size:12px}
+.adc.sold{opacity:.55}.soldtag{display:inline-block;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px}
+.addet{padding:12px 14px}.addet .pr{font:800 30px var(--C);color:var(--clay)}.addet h2{margin:2px 0 4px;font:800 24px/1.1 var(--C)}.addet p{white-space:pre-line;overflow-wrap:anywhere}
+.seller{display:flex;align-items:center;gap:10px;margin:10px 14px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.chipsr{display:flex;gap:8px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none}.chipsr button{flex:none;white-space:nowrap}
+.thead{position:relative;background:var(--mud);color:#f6ead8;padding:22px 14px 16px;display:flex;gap:14px;align-items:center;background-image:radial-gradient(circle at 85% 10%,#c2491d66,transparent 55%)}
+.thead h2{margin:0;font:800 30px/1 var(--C)}.thead p{margin:4px 0 0;color:#d9c4a8;font-size:14px}
+.tlogo{width:76px;height:76px;border-radius:18px;object-fit:cover;background:var(--clay);display:grid;place-items:center;font:800 34px var(--C);color:#fff;flex:none;border:3px solid #f6ead822}
+.tlogo.sm{width:44px;height:44px;border-radius:12px;font-size:20px;border:0}
+.cars{display:flex;gap:10px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:none}.carc{flex:none;width:170px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);text-align:left;padding:0}
+.carc img,.carc .ph0{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--sand)}.carc .ph0{display:grid;place-items:center;font-size:30px}.carc div{padding:6px 10px}.carc b{display:block;font-size:14px}.carc small{color:var(--soft);font-size:12px}
+.teams{display:flex;gap:10px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:none}.teamc{flex:none;display:grid;justify-items:center;gap:4px;width:92px;border:0;background:none;padding:0;font-size:12.5px;font-weight:600;text-align:center}
 .msg{margin:0;font-size:14px;color:var(--clay);min-height:1em;text-align:center}
 .clist{display:grid;gap:12px;min-height:120px;align-content:start;padding:6px 0}
 .cm{display:flex;gap:10px}.cm p{margin:0;flex:1;font-size:14.5px;overflow-wrap:anywhere}.cm small{display:block;color:var(--soft);font-size:12px}
@@ -246,6 +263,27 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <p class="msg" id="cmsg"></p>
 </form></div>
 
+<div class="sheet" id="tsheet" hidden><form class="sbox" id="tf">
+  <div class="grab"></div><h2 id="tftitle">Nova equipe</h2>
+  <label class="avup"><span class="tlogo sm" id="tlogoprev">+</span><span class="t" id="tlogotxt">Logo da equipe (opcional)</span><input type="file" accept="image/*" id="tlogo"></label>
+  <input type="text" id="tname" placeholder="Nome da equipe" maxlength="40">
+  <select id="tcity" aria-label="Cidade"></select>
+  <textarea id="tdesc" placeholder="Sobre a equipe: desde quando corre, categorias, conquistas…" maxlength="500"></textarea>
+  <div class="two"><button type="button" class="btn ghost" data-act="tclose">Cancelar</button><button class="btn" id="tgo">Salvar equipe</button></div>
+  <p class="msg" id="tmsg"></p>
+</form></div>
+<div class="sheet" id="asheet" hidden><form class="sbox" id="af">
+  <div class="grab"></div><h2 id="aftitle">Novo anúncio</h2>
+  <label class="pick"><input type="file" accept="image/*" multiple id="afile"><span id="apick">Fotos do item (até 5)</span></label>
+  <div class="thumbs" id="athumbs"></div>
+  <input type="text" id="atitle" placeholder="O que você está vendendo? (ex.: Pneu BFGoodrich 31x10.5 R15)" maxlength="80">
+  <div class="two"><input type="text" id="aprice" placeholder="Preço (R$)" inputmode="decimal" maxlength="12"><select id="acat" aria-label="Categoria"></select></div>
+  <select id="acity" aria-label="Cidade"></select>
+  <textarea id="adesc" placeholder="Descrição: estado, tempo de uso, se aceita troca…" maxlength="1000"></textarea>
+  <input type="tel" id="awhats" placeholder="WhatsApp para contato" maxlength="20">
+  <div class="two"><button type="button" class="btn ghost" data-act="adclose">Cancelar</button><button class="btn" id="ago">Publicar anúncio</button></div>
+  <p class="msg" id="amsg"></p>
+</form></div>
 <div class="sheet" id="ssheet" hidden><div class="sbox" id="sbox"></div></div>
 <div class="sheet" id="csheet" hidden><div class="sbox">
   <div class="grab"></div><h2>Comentários</h2>
@@ -267,7 +305,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 <script type="module">
 import { firebaseConfig, USE_STORAGE } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, EmailAuthProvider, linkWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, EmailAuthProvider, linkWithCredential, updatePassword, reauthenticateWithCredential, reauthenticateWithPopup, deleteUser } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { getFirestore, collection, doc, query, orderBy, limit, where, onSnapshot, setDoc, addDoc, deleteDoc, getDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-storage.js';
 {
@@ -522,16 +560,27 @@ const liked = id => S.likes.some(l => l.post === id && l.user === S.me);
 const goingOf = id => S.going.filter(l => l.post === id);
 const isGoing = id => S.going.some(l => l.post === id && l.user === S.me);
 const cmtsOf = id => S.comments.filter(c => c.post === id);
+const isBlocked = u => !!(S.blocks && S.blocks.includes(u));
+function applyBlocks() {
+  const raw = S.raw || {}; const seen = new Set();
+  S.posts = (raw.posts || []).filter(x => !seen.has(x.id) && seen.add(x.id) && !isBlocked(x.author));
+  S.comments = (raw.comments || []).filter(c => !isBlocked(c.author));
+}
+async function setBlocks(list) { await S.db.doc('blocks/' + key(S.me)).set({owner: S.me, uids: list.slice(0, 500)}); }
 const saved = id => S.saves.some(s => s.post === id && s.user === S.me);
 const followers = id => S.follows.filter(f => f.to === id);
 const following = id => S.follows.filter(f => f.from === id);
 const isFol = id => S.follows.some(f => f.from === S.me && f.to === id);
 const evOfTag = p => p.tagId ? S.posts.find(x => x.id === p.tagId) : (p.tag ? S.posts.find(x => isEv(x) && x.event.name === p.tag) : null);
-const people = () => { const s = new Set(Object.keys(S.profiles)); S.posts.forEach(p => s.add(p.author)); s.delete(S.me); s.delete(undefined); return [...s]; };
+const people = () => { const s = new Set(Object.keys(S.profiles)); S.posts.forEach(p => s.add(p.author)); s.delete(S.me); s.delete(undefined); return [...s].filter(u => !isBlocked(u)); };
 const roleTxt = r => r === 'ambos' ? 'Competidor e organizador' : r === 'organizador' ? 'Organizador' : 'Competidor';
 const canEv = () => !!S.me && (isVer(S.me) || S.canEdit);
 const orgBadge = u => isVer(u) ? '<span class="badge">Organizador</span>' : '';
-const sub2 = id => { const p = prof(id); return [isVer(id) ? 'Organizador verificado' : p.role && p.role !== 'competidor' ? roleTxt(p.role) : '', p.vehicle, p.team].filter(Boolean).join(' · '); };
+const teamOf = u => { const p = prof(u); return p.teamId ? (S.teams || []).find(t => t.id === p.teamId) || null : null; };
+const teamName = u => { const t = teamOf(u); return t ? t.name : (prof(u).teamId ? '' : prof(u).team || ''); };
+const teamMembers = id => Object.values(S.profiles).filter(p => p.teamId === id && p.uid && !isBlocked(p.uid)).map(p => p.uid);
+const tlogo = (t, sm) => t && t.logo ? `<img class="tlogo${sm ? ' sm' : ''}" ${src(t.logo)} alt="">` : `<span class="tlogo${sm ? ' sm' : ''}">${esc(((t && t.name) || '?').charAt(0).toUpperCase())}</span>`;
+const sub2 = id => { const p = prof(id); return [isVer(id) ? 'Organizador verificado' : p.role && p.role !== 'competidor' ? roleTxt(p.role) : '', p.vehicle, teamName(id)].filter(Boolean).join(' · '); };
 const vagasTxt = (n, v) => n > v ? `${v}/${v} vagas · ${n - v} na espera` : `${n}/${v} vagas`;
 const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); };
 const need = () => { if (!S.db || !S.me) { toast('Entre na sua conta para interagir.'); return false; } return true; };
@@ -595,7 +644,7 @@ const isVer = u => !!(S.verified && S.verified[u]);
 const VSEAL = '<svg class="vf" viewBox="0 0 24 24" aria-label="Organizador verificado"><path fill="#1d9bf0" d="M12 1.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7.5 12.3l3 3 6-6.3"/></svg>';
 const seal = u => isVer(u) ? VSEAL : '';
 /* ---- procuro dupla ---- */
-const seekOf = id => (S.seeking || []).filter(x => x.post === id && prof(x.user).name !== undefined);
+const seekOf = id => (S.seeking || []).filter(x => x.post === id && prof(x.user).name !== undefined && !isBlocked(x.user));
 const roleOf = x => x.role === 'navegador' ? 'Navegador' : 'Piloto';
 const waLink = n => { const d = String(n || '').replace(/\D/g, ''); return d.length >= 10 ? 'https://wa.me/' + (d.length <= 11 ? '55' + d : d) : ''; };
 function seekBar(p) {
@@ -661,6 +710,88 @@ function wxBar(p) {
   const [ic, tx] = WXC(w.code), pp = w.pp ?? 0, mud = pp >= 60 || w.mm >= 5 ? ['h', 'Barro: alto'] : pp >= 30 || w.mm >= 1 ? ['m', 'Barro: médio'] : ['l', 'Barro: baixo'];
   return `<div class="wx"><span class="ic">${ic}</span><span class="t"><b>${w.max}° / ${w.min}° · ${tx}</b><small>${esc(n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : fdate(ev.date))} em ${esc(city)} · 💧 ${pp}% de chance de chuva${w.mm >= 1 ? ` (${String(Math.round(w.mm * 10) / 10).replace('.', ',')} mm)` : ''}</small></span><span class="mud ${mud[0]}">${mud[1]}</span></div>`;
 }
+/* ---- classificados ---- */
+const ADCATS = ['Peças', 'Pneus e rodas', 'Acessórios', 'Equipamentos e segurança', 'Veículos', 'Outros'];
+const brl = v => typeof v === 'number' && isFinite(v) ? v.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: v % 1 ? 2 : 0}) : 'A combinar';
+const parsePrice = t => { t = String(t || '').replace(/[^\d,.-]/g, ''); if (!t) return null; if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const n = Number(t); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
+const adsVisible = () => (S.ads || []).filter(a => !isBlocked(a.author));
+function adCard(a) {
+  const im = (a.imgs || [])[0];
+  return `<button class="adc${a.sold ? ' sold' : ''}" data-act="ad" data-id="${esc(a.id)}">${im ? `<img ${src(im)} alt="" loading="lazy">` : '<span class="ph0">🛒</span>'}<div><b>${a.sold ? '<span class="soldtag">VENDIDO</span>' : esc(brl(a.price))}</b><span>${esc(a.title)}</span><small>${esc([a.city, ago(a.created)].filter(Boolean).join(' · '))}</small></div></button>`;
+}
+function adsView() {
+  const q = (S.adq || '').trim().toLowerCase(), cat = S.adcat || '';
+  let list = adsVisible().slice().sort((a, b) => (a.sold - b.sold) || (b.created - a.created));
+  if (cat === '__mine') list = list.filter(a => a.author === S.me); else if (cat) list = list.filter(a => a.category === cat);
+  if (q) list = list.filter(a => [a.title, a.desc, a.city, a.category].join(' ').toLowerCase().includes(q));
+  return `<form class="srch" id="adsf"><input type="search" name="q" placeholder="Buscar nos classificados" autocomplete="off"></form>
+  <div class="chipsr"><button class="btn sm${cat ? ' ghost' : ''}" data-act="adcat" data-f="">Tudo</button>${ADCATS.map(c => `<button class="btn sm${cat === c ? '' : ' ghost'}" data-act="adcat" data-f="${esc(c)}">${esc(c)}</button>`).join('')}<button class="btn sm${cat === '__mine' ? '' : ' ghost'}" data-act="adcat" data-f="__mine">Meus anúncios</button></div>
+  <div class="pbtns"><button class="btn" data-act="adnew">+ Anunciar</button></div>
+  ${list.length ? `<div class="adgrid">${list.map(adCard).join('')}</div>` : `<p class="note">${(S.ads || []).length ? 'Nada encontrado com esse filtro.' : 'Nenhum anúncio ainda. Que tal anunciar aquela peça parada na garagem?'}</p>`}`;
+}
+function adView(id) {
+  const a = (S.ads || []).find(x => x.id === id); if (!a) return '<p class="note">Este anúncio foi removido.</p>';
+  const own = a.author === S.me, wa = waLink(a.whats || prof(a.author).whats), imgs = a.imgs || [];
+  const media = imgs.length ? `<div class="media"><div class="car" data-id="ad-${esc(a.id)}">${imgs.map(i => `<img ${src(i)} alt="" draggable="false">`).join('')}</div>${imgs.length > 1 ? `<span class="cnt">1/${imgs.length}</span><button class="cbtn l" data-act="cprev" aria-label="Anterior">‹</button><button class="cbtn r" data-act="cnext" aria-label="Próxima">›</button>` : ''}</div>${imgs.length > 1 ? `<div class="dots">${imgs.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}` : '';
+  return media + `<div class="addet"><div class="pr">${a.sold ? '<span class="soldtag" style="font-size:16px">VENDIDO</span>' : esc(brl(a.price))}</div><h2>${esc(a.title)}</h2>
+    <small style="color:var(--soft)">${esc([a.category, a.city, 'publicado ' + ago(a.created)].filter(Boolean).join(' · '))}</small>${a.desc ? `<p>${esc(a.desc)}</p>` : ''}</div>
+  <div class="seller">${av(a.author, 44)}<button class="who" data-act="prof" data-uid="${esc(a.author)}"><b>${esc(nm(a.author))}</b>${seal(a.author)}<small>${esc(sub2(a.author) || 'Vendedor')}</small></button></div>
+  <div class="pbtns">${!own && wa && !a.sold ? `<a class="btn wa" style="text-decoration:none;display:flex;align-items:center;justify-content:center" ${linkAttrs(wa + '?text=' + encodeURIComponent('Oi! Vi seu anúncio no Poeira: ' + a.title + '. Ainda está disponível?'))}>Chamar no WhatsApp</a>` : ''}
+    ${own ? `<button class="btn ghost" data-act="adsold" data-id="${esc(a.id)}">${a.sold ? 'Reativar anúncio' : 'Marcar como vendido'}</button><button class="btn ghost" data-act="addel" data-id="${esc(a.id)}">Apagar</button>` : `<button class="btn ghost" data-act="adreport" data-id="${esc(a.id)}">Denunciar</button>`}</div>
+  ${S.canEdit && !own ? `<div class="pbtns"><button class="btn ghost" data-act="addel" data-id="${esc(a.id)}">Remover anúncio (moderação)</button></div>` : ''}`;
+}
+function openAdSheet() {
+  if (!need()) return; S.adFiles = [];
+  $('#af').reset(); $('#athumbs').innerHTML = ''; $('#amsg').textContent = ''; $('#apick').textContent = 'Fotos do item (até 5)';
+  $('#acat').innerHTML = '<option value="">Categoria</option>' + ADCATS.map(c => `<option>${esc(c)}</option>`).join('');
+  $('#acity').innerHTML = '<option value="">Cidade</option>' + citiesAll().map(c => `<option>${esc(c)}</option>`).join('');
+  $('#awhats').value = prof(S.me).whats || ''; $('#asheet').hidden = false;
+}
+/* ---- equipes ---- */
+function teamView(id) {
+  const t = (S.teams || []).find(x => x.id === id); if (!t) return '<p class="note">Esta equipe foi removida.</p>';
+  const mem = teamMembers(id), mine = prof(S.me).teamId === id, own = t.owner === S.me;
+  const posts = S.posts.filter(p => mem.includes(p.author) && imgsOf(p).length);
+  return `<div class="thead">${tlogo(t)}<div><h2>${esc(t.name)}</h2><p>${esc([t.city, mem.length + (mem.length === 1 ? ' integrante' : ' integrantes')].filter(Boolean).join(' · '))}</p></div></div>
+  ${t.desc ? `<div class="bio" style="padding-top:10px"><p>${esc(t.desc)}</p></div>` : ''}
+  <div class="pbtns" style="padding-top:10px">${S.me ? (mine ? `<button class="btn ghost" data-act="tleave" data-id="${esc(id)}">Sair da equipe</button>` : `<button class="btn" data-act="tjoin" data-id="${esc(id)}">Entrar na equipe</button>`) : ''}${own || S.canEdit ? `<button class="btn ghost" data-act="tedit" data-id="${esc(id)}">Editar equipe</button>` : ''}</div>
+  <h2 class="sec">Integrantes</h2>${mem.length ? mem.map(u => `<div class="row"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 44)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b>${seal(u)}${u === t.owner ? '<span class="badge">Fundador</span>' : ''}<small>${esc([roleTxt(prof(u).role), prof(u).vehicle, prof(u).number ? 'nº ' + prof(u).number : ''].filter(Boolean).join(' · '))}</small></button>${followBtn(u)}</div>`).join('') : '<p class="note">Ninguém entrou ainda.</p>'}
+  ${mem.some(u => prof(u).vehicle) ? `<h2 class="sec">Carros da equipe</h2><div class="cars">${mem.filter(u => prof(u).vehicle).map(u => { const c = prof(u).car || {}; return `<button class="carc" data-act="prof" data-uid="${esc(u)}">${c.photo ? `<img ${src(c.photo)} alt="">` : '<span class="ph0">🚙</span>'}<div><b>${esc(prof(u).vehicle)}</b><small>${esc(nm(u))}${prof(u).number ? ' · nº ' + esc(prof(u).number) : ''}</small></div></button>`; }).join('')}</div>` : ''}
+  <h2 class="sec">Fotos da equipe</h2>${posts.length ? `<div class="grid">${posts.map(tile).join('')}</div>` : '<p class="note">As fotos dos integrantes aparecem aqui.</p>'}`;
+}
+function openTeamSheet(t) {
+  if (!need()) return; S.tEdit = t ? t.id : null; S.tLogo = null;
+  $('#tf').reset(); $('#tmsg').textContent = ''; $('#tftitle').textContent = t ? 'Editar equipe' : 'Nova equipe';
+  $('#tcity').innerHTML = '<option value="">Cidade</option>' + citiesAll().map(c => `<option${t && t.city === c ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  $('#tname').value = t ? t.name : ''; $('#tdesc').value = t ? (t.desc || '') : '';
+  $('#tlogoprev').outerHTML = t && t.logo ? `<img class="tlogo sm" id="tlogoprev" ${src(t.logo)} alt="">` : '<span class="tlogo sm" id="tlogoprev">+</span>';
+  $('#tlogotxt').textContent = t && t.logo ? 'Trocar logo' : 'Logo da equipe (opcional)'; $('#tsheet').hidden = false; loadImgs($('#tsheet'));
+}
+const pageLink = n => NATIVE ? linkAttrs(APP_URL + n) : `href="${n}" target="_blank" rel="noopener"`;
+/* ---- excluir conta ---- */
+async function deleteAccount(pass) {
+  const u = auth.currentUser; if (!u) return; const me = u.uid, msg = t => { const m = $('#delmsg'); if (m) m.textContent = t; };
+  const provs = (u.providerData || []).map(x => x.providerId);
+  msg('Confirmando sua identidade…');
+  if (provs.includes('password')) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, pass || ''));
+  else if (provs.includes('google.com') && !NATIVE) await reauthenticateWithPopup(u, new GoogleAuthProvider());
+  const del = async path => { try { await S.db.doc(path).delete(); } catch (e) {} };
+  const delImg = async id => { if (String(id || '').startsWith('fs:')) await del('images/' + String(id).slice(3)); };
+  const mine = (S.raw && S.raw.posts || S.posts).filter(p => p.author === me);
+  for (let i = 0; i < mine.length; i++) { msg(`Apagando publicações… ${i + 1} de ${mine.length}`); await delPost(mine[i].id); }
+  msg('Apagando comentários, curtidas e o resto…');
+  for (const c of (S.raw && S.raw.comments || S.comments).filter(c => c.author === me)) await del('comments/' + c.id);
+  for (const col of ['likes', 'going', 'saves']) for (const x of (S[col] || []).filter(x => x.user === me)) await del(col + '/' + x.id);
+  for (const f of (S.follows || []).filter(f => f.from === me || f.to === me)) await del('follows/' + f.id);
+  for (const x of (S.seeking || []).filter(x => x.user === me)) await del('seeking/' + x.id);
+  for (const a of (S.ads || []).filter(a => a.author === me)) { await del('ads/' + a.id); for (const im of a.imgs || []) await delImg(im); }
+  for (const t of (S.teams || []).filter(t => t.owner === me)) if (!teamMembers(t.id).some(x => x !== me)) { await del('teams/' + t.id); await delImg(t.logo); }
+  await del('orgRequests/' + key(me)); await del('blocks/' + key(me));
+  const pr = prof(me); await delImg(pr.avatar); await delImg(pr.car && pr.car.photo);
+  await del('profiles/' + key(me));
+  msg('Apagando a conta de login…');
+  await deleteUser(u);
+}
 const fixUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch (e) { return null; } };
 const linkAttrs = u => `href="${esc(u)}"${NATIVE ? '' : ' target="_blank"'} rel="noopener noreferrer"`;
 const inscBtn = (ev, sm) => ev.link && /^https?:\/\//i.test(ev.link) ? `<a class="insc${sm ? ' sm' : ''}" ${linkAttrs(ev.link)}>${sm ? 'Inscrição' : 'Fazer inscrição'} ↗</a>` : '';
@@ -683,7 +814,7 @@ function postCard(p) {
     <button class="who" data-act="prof" data-uid="${esc(p.author)}"><b>${esc(nm(p.author))}</b>${seal(p.author)}${orgBadge(p.author)}<small>${esc(subl)}</small></button>
     ${p.author !== S.me && S.me && !isFol(p.author) ? `<button class="btn sm ghost" data-act="follow" data-uid="${esc(p.author)}">Seguir</button>` : ''}
     <button class="ib" data-act="menu" data-id="${esc(p.id)}" aria-label="Opções">${I.dots}</button></header>
-  ${S.menu === p.id ? `<div class="menu"><button data-act="report" data-id="${esc(p.id)}">Denunciar</button>${ev && p.author === S.me ? `<button data-act="addres" data-id="${esc(p.id)}">${resOf(p.event).length ? 'Adicionar mais resultados (PDF)' : 'Publicar resultados (PDF)'}</button>${resOf(p.event).length ? `<button data-act="results" data-id="${esc(p.id)}">Gerenciar resultados</button>` : ''}` : ''}${ev && p.author === S.me ? `<button data-act="editlink" data-id="${esc(p.id)}">${p.event.link ? 'Editar link de inscrição' : 'Adicionar link de inscrição'}</button>` : ''}${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
+  ${S.menu === p.id ? `<div class="menu">${p.author === S.me ? `<button data-act="editcap" data-id="${esc(p.id)}">Editar legenda</button>` : `<button data-act="report" data-id="${esc(p.id)}">Denunciar</button><button data-act="block" data-uid="${esc(p.author)}">Bloquear ${esc(nm(p.author).split(' ')[0])}</button>`}${ev && p.author === S.me ? `<button data-act="addres" data-id="${esc(p.id)}">${resOf(p.event).length ? 'Adicionar mais resultados (PDF)' : 'Publicar resultados (PDF)'}</button>${resOf(p.event).length ? `<button data-act="results" data-id="${esc(p.id)}">Gerenciar resultados</button>` : ''}` : ''}${ev && p.author === S.me ? `<button data-act="editlink" data-id="${esc(p.id)}">${p.event.link ? 'Editar link de inscrição' : 'Adicionar link de inscrição'}</button>` : ''}${canDel ? `<button class="danger" data-act="del" data-id="${esc(p.id)}">Excluir</button>` : ''}<button data-act="menu" data-id="">Cancelar</button></div>` : ''}
   ${media(p)}
   ${ev ? evStrip(p) : ''}
   ${ev ? navBar(p) : ''}
@@ -696,7 +827,8 @@ function postCard(p) {
     <button class="ib" data-act="share" data-id="${esc(p.id)}" aria-label="Compartilhar no WhatsApp">${I.share}</button>
     <button class="ib${saved(p.id) ? ' on' : ''}" data-act="save" data-id="${esc(p.id)}" aria-label="Salvar">${I.save}</button></div>
   ${lk.length ? `<p class="line lk">${first ? `Curtido por <button class="lnk" data-act="prof" data-uid="${esc(first.user)}">${esc(nm(first.user))}</button>${lk.length === 2 ? ' e outra pessoa' : lk.length > 2 ? ` e outras ${lk.length - 1} pessoas` : ''}` : 'Você curtiu'}</p>` : ''}
-  ${p.caption ? `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(p.author)}">${esc(nm(p.author))}</button> ${rich(p.caption, p.mentions)}</p>` : ''}
+  ${S.editCap === p.id ? `<form class="capf" id="cap-${esc(p.id)}" data-post="${esc(p.id)}" style="padding:4px 14px 8px;display:grid;gap:8px"><textarea name="caption" maxlength="1500" placeholder="Legenda… use @ para marcar alguém">${esc(p.caption || '')}</textarea><div class="two"><button type="button" class="btn ghost sm" data-act="editcap" data-id="${esc(p.id)}">Cancelar</button><button class="btn sm">Salvar legenda</button></div></form>`
+    : p.caption ? `<p class="line"><button class="lnk" data-act="prof" data-uid="${esc(p.author)}">${esc(nm(p.author))}</button> ${rich(p.caption, p.mentions)}${p.editedAt ? ' <small style="color:var(--soft)">· editado</small>' : ''}</p>` : ''}
   ${(p.people || []).length ? `<div class="withp">${I.people}<span>Com</span>${p.people.map((u, i) => `<button class="men" data-act="prof" data-uid="${esc(u)}">${esc(prof(u).name || 'Piloto')}</button>${i < p.people.length - 2 ? ',' : i === p.people.length - 2 ? ' e' : ''}`).join(' ')}</div>` : ''}
   ${tg ? `<button class="tagb" data-act="album" data-id="${esc(tg.id)}">${I.tag}${esc(tg.event.name)} · ver álbum</button>` : ''}
   ${cm.length > 2 ? `<button class="more" data-act="cmt" data-id="${esc(p.id)}">Ver todos os ${cm.length} comentários</button>` : ''}
@@ -736,7 +868,9 @@ function explore() {
   const q = S.q.trim().toLowerCase();
   let out = `<form class="srch" id="sf"><input type="search" name="q" placeholder="Buscar pilotos, provas, trilhas, cidades" autocomplete="off"></form>`;
   if (q) {
-    const ps = people().concat(S.me ? [S.me] : []).filter(u => [nm(u), prof(u).team, prof(u).vehicle].join(' ').toLowerCase().includes(q));
+    const ps = people().concat(S.me ? [S.me] : []).filter(u => [nm(u), teamName(u), prof(u).vehicle].join(' ').toLowerCase().includes(q));
+    const ts = (S.teams || []).filter(t => [t.name, t.city].join(' ').toLowerCase().includes(q));
+    out += ts.map(t => `<button class="row" data-act="team" data-id="${esc(t.id)}">${tlogo(t, true)}<span class="who"><b>${esc(t.name)}</b><small>Equipe · ${esc([t.city, teamMembers(t.id).length + ' integrantes'].filter(Boolean).join(' · '))}</small></span></button>`).join('');
     const es = S.posts.filter(p => isEv(p) && [p.event.name, p.event.city, p.event.place].join(' ').toLowerCase().includes(q));
     out += (ps.length ? ps.map(u => `<div class="row"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(u)}">${av(u, 44)}</button><button class="who" data-act="prof" data-uid="${esc(u)}"><b>${esc(nm(u))}</b><small>${esc(sub2(u))} · ${followers(u).length} seguidores</small></button>${followBtn(u)}</div>`).join('') : '') +
       (es.length ? es.map(p => `<button class="row" data-act="post" data-id="${esc(p.id)}">${dateBox(p.event.date)}<span class="who"><b>${esc(p.event.name)}</b><small>${kindL(p.kind)} · ${esc(evWhere(p.event).join(' · '))}</small></span></button>`).join('') : '') +
@@ -745,6 +879,10 @@ function explore() {
   }
   const list = S.ex === 'tudo' ? S.posts : S.ex === 'fotos' ? S.posts.filter(p => !isEv(p)) : S.posts.filter(p => p.kind === S.ex || (!isEv(p) && evOfTag(p) && evOfTag(p).kind === S.ex));
   out += `<div class="seg"><button data-act="ex" data-f="tudo" class="${S.ex === 'tudo' ? 'on' : ''}">Tudo</button><button data-act="ex" data-f="fotos" class="${S.ex === 'fotos' ? 'on' : ''}">Fotos</button><button data-act="ex" data-f="prova" class="${S.ex === 'prova' ? 'on' : ''}">Provas</button><button data-act="ex" data-f="trilha" class="${S.ex === 'trilha' ? 'on' : ''}">Trilhas</button></div>`;
+  const nAds = adsVisible().filter(a => !a.sold).length;
+  out += `<button class="banner2" data-act="ads"><span class="e">🛒</span><span><b>Classificados</b><small>Peças, pneus, acessórios e veículos${nAds ? ` · ${nAds} ${nAds === 1 ? 'anúncio' : 'anúncios'}` : ''}</small></span><span style="margin-left:auto;font-size:20px">›</span></button>`;
+  const tms = (S.teams || []).slice().sort((a, b) => teamMembers(b.id).length - teamMembers(a.id).length);
+  out += `<h2 class="sec">Equipes</h2><div class="teams">${tms.map(t => `<button class="teamc" data-act="team" data-id="${esc(t.id)}">${tlogo(t)}<span>${esc(t.name)}</span></button>`).join('')}<button class="teamc" data-act="tnew"><span class="tlogo" style="background:var(--sand);color:var(--ink)">+</span><span>Criar equipe</span></button></div>`;
   const sg = sugCards(); if (sg) out += `<h2 class="sec">Pilotos e organizadores</h2>${sg}`;
   return out + (list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : '<p class="note">Nenhuma publicação aqui ainda.</p>');
 }
@@ -775,7 +913,7 @@ function activity() {
     ...S.posts.filter(p => p.author !== S.me && (p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'mencionou você numa publicação.', p: p.id})),
     ...S.posts.filter(p => p.author !== S.me && (p.people || []).includes(S.me) && !(p.mentions || []).includes(S.me)).map(p => ({u: p.author, t: p.created, txt: 'marcou você numa foto.', p: p.id})),
     ...S.comments.filter(c => c.author !== S.me && (c.mentions || []).includes(S.me) && S.posts.some(p => p.id === c.post)).map(c => ({u: c.author, t: c.created, txt: 'mencionou você: ' + c.text, p: c.post, c: 1}))
-  ].sort((a, b) => b.t - a.t).slice(0, 80);
+  ].filter(a => !isBlocked(a.u)).sort((a, b) => b.t - a.t).slice(0, 80);
   if (!it.length) return emptyBox('Nenhuma atividade ainda', 'Quando curtirem, comentarem, mencionarem ou seguirem você, aparece aqui.');
   return it.map(a => { const p = a.p && P(a.p), im = p && imgsOf(p)[0] && thumbOf(imgsOf(p)[0]);
     return `<div class="act"><button class="ib" style="padding:0" data-act="prof" data-uid="${esc(a.u)}">${av(a.u, 44)}</button><p><b>${esc(nm(a.u))}</b> ${esc(a.txt)} <small>${ago(a.t)}</small></p>
@@ -801,10 +939,11 @@ function profile(uid) {
   let tab = S.ptab; if (tab === 'saved' && !own) tab = 'grid';
   const evIds = new Set(S.going.filter(g => g.user === uid).map(g => g.post));
   const list = tab === 'grid' ? ps : tab === 'tag' ? S.posts.filter(p => (p.people || []).includes(uid)) : tab === 'ev' ? S.posts.filter(p => isEv(p) && (evIds.has(p.id) || p.author === uid)) : S.saves.filter(s => s.user === S.me).map(s => S.posts.find(p => p.id === s.post)).filter(Boolean);
-  const meta = [roleTxt(pr.role), pr.vehicle, pr.team, pr.number ? 'nº ' + pr.number : ''].filter(Boolean).join(' · ');
+  const meta = [roleTxt(pr.role), pr.vehicle, teamOf(uid) ? '' : pr.team, pr.number ? 'nº ' + pr.number : ''].filter(Boolean).join(' · ');
   let out = `<div class="prof">${av(uid, 86)}<div class="cnts"><div><b>${ps.length}</b><span>posts</span></div><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguidores"><b>${followers(uid).length}</b><span>seguidores</span></button><button class="lnk" style="font-weight:400" data-act="fol" data-uid="${esc(uid)}" data-f="seguindo"><b>${following(uid).length}</b><span>seguindo</span></button></div></div>
-  <div class="bio"><h2>${esc(nm(uid))}${seal(uid)}${orgBadge(uid)}</h2>${isVer(uid) ? '<p class="m">Organizador autorizado: pode divulgar provas e trilhas</p>' : ''}<p class="m">${esc(meta)}</p>${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
+  <div class="bio"><h2>${esc(nm(uid))}${seal(uid)}${orgBadge(uid)}</h2>${isVer(uid) ? '<p class="m">Organizador autorizado: pode divulgar provas e trilhas</p>' : ''}<p class="m">${esc(meta)}</p>${teamOf(uid) ? `<button class="tagb" style="margin:4px 0 0" data-act="team" data-id="${esc(teamOf(uid).id)}">${tlogo(teamOf(uid), true).replace('tlogo sm', 'tlogo sm" style="width:22px;height:22px;border-radius:6px;font-size:12px')} Equipe ${esc(teamOf(uid).name)} ›</button>` : ''}${pr.bio ? `<p>${esc(pr.bio)}</p>` : ''}</div>
   ${S.canEdit ? `<div class="pbtns"><button class="btn ghost" data-act="verify" data-uid="${esc(uid)}">${isVer(uid) ? 'Remover autorização de organizador' : 'Autorizar como organizador (selo + provas e trilhas)'}</button></div>` : ''}
+  ${!own && isBlocked(uid) ? `<p class="note">Você bloqueou esta pessoa. As publicações, comentários e anúncios dela não aparecem para você.</p><div class="pbtns"><button class="btn" data-act="unblock" data-uid="${esc(uid)}">Desbloquear</button></div>` : ''}
   <div class="pbtns">${own ? (S.canWrite && pr.name ? `<button class="btn ghost" data-act="edit">${S.editing ? 'Fechar edição' : 'Editar perfil'}</button>` : '') : followBtn(uid, 'btn')}${recent().has(uid) ? `<button class="btn ghost" data-act="story" data-uid="${esc(uid)}">Ver story</button>` : ''}</div>`;
   if (own && S.editing) out += `<form class="form" id="pf">${!pr.name ? '<p class="note" style="margin:0">Complete seu perfil para começar. O nome é o que a turma vai ver.</p>' : ''}
     <label>Nome<input type="text" name="name" maxlength="50" required value="${esc(pr.name || S.authName)}"></label>
@@ -813,7 +952,7 @@ function profile(uid) {
     ${(pr.role === 'organizador' || pr.role === 'ambos') && !isVer(uid) && !S.canEdit ? `<p class="note" style="margin:0">Para divulgar provas e trilhas é preciso autorização do administrador. ${S.myReq ? 'Seu pedido já foi enviado.' : `<button type="button" class="lnk" style="color:var(--clay)" data-act="askorg">Pedir autorização</button>`}</p>` : ''}
     <label>Bio<textarea name="bio" maxlength="200" placeholder="Conte um pouco sobre você e seu rolê">${esc(pr.bio)}</textarea></label>
     <label>Veículo<input type="text" name="vehicle" maxlength="50" placeholder="Ex.: Troller T4, CRF 250F" value="${esc(pr.vehicle)}"></label>
-    <div class="two"><label>Equipe<input type="text" name="team" maxlength="40" value="${esc(pr.team)}"></label><label>Número<input type="text" name="number" maxlength="5" inputmode="numeric" value="${esc(pr.number)}"></label></div>
+    <div class="two"><label>Equipe<select name="teamId"><option value="">Sem equipe</option>${(S.teams || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(t => `<option value="${esc(t.id)}"${pr.teamId === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}<option value="__new">+ Criar nova equipe</option></select></label><label>Número<input type="text" name="number" maxlength="5" inputmode="numeric" value="${esc(pr.number)}"></label></div>
     <label>WhatsApp (opcional, aparece só quando você procura dupla)<input type="tel" name="whats" maxlength="20" placeholder="(17) 99999-9999" value="${esc(pr.whats)}"></label>
     <h3 style="margin:8px 0 0;font:800 20px var(--C)">Garagem</h3>
     <label class="avup">${S.pfCar ? `<img src="${S.pfCar.url}" alt="" style="width:76px;height:48px;object-fit:cover;border-radius:8px">` : pr.car && pr.car.photo ? `<img ${src(pr.car.photo)} alt="" style="width:76px;height:48px;object-fit:cover;border-radius:8px">` : ''}<span class="t">${S.pfCar ? 'Nova foto escolhida · toque para trocar' : pr.car && pr.car.photo ? 'Trocar foto do veículo' : 'Adicionar foto do veículo'}</span><input type="file" accept="image/*" name="carphoto"></label>
@@ -821,18 +960,27 @@ function profile(uid) {
     <label>Preparação<textarea name="carprep" maxlength="300" placeholder="Suspensão, motor, guincho, snorkel…">${esc(pr.car && pr.car.prep)}</textarea></label>
     <button class="btn">Salvar perfil</button>
     ${S.email ? `<label>${S.hasPass ? 'Trocar senha' : 'Criar senha para entrar com e-mail (app do Android e atalho do iPhone)'}<div class="pw"><input type="password" id="newpass" placeholder="Nova senha (mínimo 6)" autocomplete="new-password" minlength="6"><button type="button" class="eye" data-act="eye" aria-label="Mostrar senha">ver</button></div></label><button class="btn ghost" type="button" data-act="setpass">${S.hasPass ? 'Trocar senha' : 'Criar senha'}</button>` : ''}
+    ${(S.blocks || []).length ? `<label>Pessoas bloqueadas</label>${S.blocks.map(u => `<div class="row" style="padding:4px 0">${av(u, 34)}<span class="who"><b>${esc(nm(u))}</b></span><button type="button" class="btn sm ghost" data-act="unblock" data-uid="${esc(u)}">Desbloquear</button></div>`).join('')}` : ''}
     <button class="btn ghost" type="button" data-act="logout">Sair da conta</button>
+    <small style="text-align:center"><a style="color:var(--soft)" ${pageLink('privacidade.html')}>Termos de uso e privacidade</a></small>
+    ${S.delOpen ? `<div class="rep" style="margin:0;display:grid;gap:8px"><b style="color:var(--clay)">Excluir minha conta</b><span>Isso apaga para sempre seu perfil, suas publicações, fotos, vídeos, comentários, anúncios e resultados. Não dá para desfazer.</span>
+      <input type="text" id="delconf" placeholder="Digite EXCLUIR para confirmar" autocomplete="off">${S.hasPass ? '<div class="pw"><input type="password" id="delpass" placeholder="Sua senha" autocomplete="current-password"><button type="button" class="eye" data-act="eye" aria-label="Mostrar senha">ver</button></div>' : ''}
+      <div class="two"><button type="button" class="btn ghost" data-act="delacc">Cancelar</button><button type="button" class="btn" style="background:#a32020" data-act="delgo">Excluir para sempre</button></div><p class="msg" id="delmsg"></p></div>`
+      : '<button class="btn ghost" type="button" style="color:#c03030" data-act="delacc">Excluir minha conta</button>'}
     <small style="color:var(--soft);overflow-wrap:anywhere">${S.email ? 'Conta: ' + esc(S.email) + '<br>' : ''}Seu código de usuário (para virar administrador): ${esc(S.me)}<br>Versão do app: ${esc(APP_VERSION === 'APP' + 'VERSION' ? 'web' : APP_VERSION)}</small></form>`;
   const car = pr.car || {};
   if (pr.vehicle || car.photo || car.prep) out += `<div class="garage">${car.photo ? `<img ${src(car.photo)} alt="">` : ''}<div><small style="color:var(--soft);font-weight:700">GARAGEM</small><h3>${esc(pr.vehicle || 'Veículo')}</h3>
     ${car.year || car.tires || car.prep || pr.number ? `<dl>${car.year ? `<dt>Ano</dt><dd>${esc(car.year)}</dd>` : ''}${pr.number ? `<dt>Número</dt><dd>${esc(pr.number)}</dd>` : ''}${car.tires ? `<dt>Pneus</dt><dd>${esc(car.tires)}</dd>` : ''}${car.prep ? `<dt>Preparação</dt><dd>${esc(car.prep)}</dd>` : ''}</dl>` : ''}</div></div>`;
+  if (!own && isBlocked(uid)) return out;
+  if (!own && S.me) out += `<div class="pbtns" style="margin-top:-4px"><button class="btn sm ghost" data-act="block" data-uid="${esc(uid)}">Bloquear</button></div>`;
   out += `<div class="ptabs"><button data-act="ptab" data-f="grid" class="${tab === 'grid' ? 'on' : ''}" aria-label="Publicações">${I.grid}</button><button data-act="ptab" data-f="ev" class="${tab === 'ev' ? 'on' : ''}" aria-label="Provas e trilhas">${I.flag}</button><button data-act="ptab" data-f="tag" class="${tab === 'tag' ? 'on' : ''}" aria-label="Fotos em que aparece">${I.people}</button>${own ? `<button data-act="ptab" data-f="saved" class="${tab === 'saved' ? 'on' : ''}" aria-label="Salvos">${I.save}</button>` : ''}</div>`;
   out += list.length ? `<div class="grid">${list.map(tile).join('')}</div>` : `<p class="note">${tab === 'grid' ? 'Nenhuma publicação ainda.' : tab === 'tag' ? 'Nenhuma foto marcada ainda.' : tab === 'ev' ? 'Nenhuma prova ou trilha ainda.' : 'Toque no marcador de um post para salvar aqui.'}</p>`;
   if (own && S.canEdit) {
-    const rep = S.reports.map(r => ({r, p: S.posts.find(p => p.id === r.post)}));
+    const rep = S.reports.filter(r => r.kind !== 'ad').map(r => ({r, p: S.posts.find(p => p.id === r.post)})), repAds = S.reports.filter(r => r.kind === 'ad').map(r => ({r, a: (S.ads || []).find(a => a.id === r.post)}));
     out += `<h2 class="sec">Pedidos de organizador</h2>` + ((S.orgReqs || []).filter(q => !isVer(q.uid)).length ? S.orgReqs.filter(q => !isVer(q.uid)).map(q => `<div class="rep"><b>${esc(nm(q.uid))}</b> (${esc(roleTxt(prof(q.uid).role))}) pediu autorização para divulgar provas e trilhas.<div><button class="btn sm" data-act="prof" data-uid="${esc(q.uid)}">Ver perfil</button><button class="btn sm" data-act="approve" data-uid="${esc(q.uid)}">Autorizar</button><button class="btn sm ghost" data-act="deny" data-uid="${esc(q.uid)}">Recusar</button></div></div>`).join('') : '<p class="note">Nenhum pedido pendente.</p>');
     out += `<h2 class="sec">Moderação</h2>` + (rep.length ? rep.map(({r, p}) => `<div class="rep"><b>${esc(nm(r.by))}</b> denunciou ${p ? `a publicação de <b>${esc(nm(p.author))}</b>: “${esc((p.caption || (p.event && p.event.name) || 'sem legenda').slice(0, 80))}”` : 'uma publicação já removida'}
       <div>${p ? `<button class="btn sm" data-act="post" data-id="${esc(p.id)}">Ver</button><button class="btn sm" data-act="del" data-id="${esc(p.id)}">Remover</button>` : ''}<button class="btn sm ghost" data-act="dismiss" data-id="${esc(r.id)}">Ignorar</button></div></div>`).join('') : '<p class="note">Nenhuma denúncia pendente.</p>');
+    if (repAds.length) out += `<h2 class="sec">Anúncios denunciados</h2>` + repAds.map(({r, a}) => `<div class="rep"><b>${esc(nm(r.by))}</b> denunciou ${a ? `o anúncio <b>${esc(a.title)}</b> de ${esc(nm(a.author))}` : 'um anúncio já removido'}<div>${a ? `<button class="btn sm" data-act="ad" data-id="${esc(a.id)}">Ver</button><button class="btn sm" data-act="addel" data-id="${esc(a.id)}">Remover</button>` : ''}<button class="btn sm ghost" data-act="dismiss" data-id="${esc(r.id)}">Ignorar</button></div></div>`).join('');
   }
   return out;
 }
@@ -846,10 +994,10 @@ function login() {
   <form id="lf" class="form" style="padding:0;text-align:left"><input type="email" name="email" placeholder="E-mail" autocomplete="email" required>
   <div class="pw"><input type="password" name="pass" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required><button type="button" class="eye" data-act="eye" aria-label="Mostrar senha">ver</button></div>
   <div class="two"><button class="btn">Entrar</button><button class="btn ghost" type="button" data-act="signup">Criar conta</button></div>
-  <button type="button" class="more" style="margin:0 auto" data-act="reset">Esqueci a senha</button><small style="display:block;text-align:center;color:var(--soft)">${APP_VERSION === 'APP' + 'VERSION' ? '' : 'Versão ' + esc(APP_VERSION)}</small><p class="msg" id="lmsg"></p></form></div>`;
+  <button type="button" class="more" style="margin:0 auto" data-act="reset">Esqueci a senha</button><small style="display:block;text-align:center;color:var(--soft)">${APP_VERSION === 'APP' + 'VERSION' ? '' : 'Versão ' + esc(APP_VERSION) + ' · '}<a style="color:inherit" ${pageLink('privacidade.html')}>Termos e privacidade</a></small><p class="msg" id="lmsg"></p></form></div>`;
 }
 const DBERR = c => ({'permission-denied': 'O Firebase recusou a gravação: publique as regras do Firestore (aba Regras).', 'not-found': 'O banco Firestore ainda não foi criado no console do Firebase.', 'failed-precondition': 'O banco Firestore ainda não foi criado no console do Firebase.', 'unavailable': 'Sem conexão com o Firebase. Confira a internet.', 'img-decode': 'Este celular não conseguiu ler essa imagem. Tente outra, ou tire um print dela e publique o print.', 'video-read': 'O celular demorou para abrir o vídeo. Tente de novo ou use um vídeo mais curto.', 'video-encode': 'Este aparelho não conseguiu preparar o vídeo. Tente um vídeo mais curto.', 'video-big': 'O vídeo ficou grande demais. Use um trecho mais curto.', 'resource-exhausted': 'A cota gratuita do Firebase acabou por hoje.', 'unauthenticated': 'Sua sessão expirou. Saia e entre de novo.'})[String(c || '').replace('firestore/', '')];
-const AUTHERR = {'auth/invalid-credential': 'E-mail ou senha incorretos. Se você criou a conta pelo Google, entre pelo navegador com o Google e crie uma senha em Perfil → Editar perfil.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/email-already-in-use': 'Este e-mail já tem conta. Toque em Entrar.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/invalid-email': 'E-mail inválido.', 'auth/missing-password': 'Digite a senha.', 'auth/too-many-requests': 'Muitas tentativas. Espere uns 15 minutos e tente de novo. Se você criou a conta pelo Google, crie uma senha em Perfil → Editar perfil pelo navegador.', 'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de criar a senha.', 'auth/provider-already-linked': 'Sua conta já tem senha. Use Trocar senha.', 'auth/credential-already-in-use': 'Este e-mail já tem senha em outra conta.', 'auth/network-request-failed': 'Sem internet. Tente de novo.', 'auth/unauthorized-domain': 'Este endereço não está autorizado no Firebase (veja o LEIA-ME).', 'auth/operation-not-allowed': 'Este tipo de login não foi ativado no Firebase (veja o LEIA-ME).'};
+const AUTHERR = {'auth/invalid-credential': 'E-mail ou senha incorretos. Se você criou a conta pelo Google, entre pelo navegador com o Google e crie uma senha em Perfil → Editar perfil.', 'auth/popup-closed-by-user': 'A confirmação com o Google foi cancelada.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/email-already-in-use': 'Este e-mail já tem conta. Toque em Entrar.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/invalid-email': 'E-mail inválido.', 'auth/missing-password': 'Digite a senha.', 'auth/too-many-requests': 'Muitas tentativas. Espere uns 15 minutos e tente de novo. Se você criou a conta pelo Google, crie uma senha em Perfil → Editar perfil pelo navegador.', 'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de criar a senha.', 'auth/provider-already-linked': 'Sua conta já tem senha. Use Trocar senha.', 'auth/credential-already-in-use': 'Este e-mail já tem senha em outra conta.', 'auth/network-request-failed': 'Sem internet. Tente de novo.', 'auth/unauthorized-domain': 'Este endereço não está autorizado no Firebase (veja o LEIA-ME).', 'auth/operation-not-allowed': 'Este tipo de login não foi ativado no Firebase (veja o LEIA-ME).'};
 const lmsg = (e, ok) => { const m = $('#lmsg'); if (m) m.textContent = ok || AUTHERR[e && e.code] || 'Não deu certo. Tente de novo.'; };
 function lfVals() { const f = $('#lf'); return f ? [f.elements.email.value.trim(), f.elements.pass.value] : ['', '']; }
 
@@ -858,7 +1006,7 @@ const actCount = () => { const my = new Set(S.posts.filter(p => p.author === S.m
 function header() {
   const r = S.route;
   if (!S.me) return `<span class="logo">POEI<i>R</i>A</span>`;
-  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'album' ? 'Álbum' : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
+  if (S.stack.length) { const t = r.t === 'prof' ? nm(r.uid) : r.t === 'fol' ? nm(r.uid) : r.t === 'album' ? 'Álbum' : r.t === 'ads' ? 'Classificados' : r.t === 'team' ? 'Equipe' : r.t === 'ad' ? 'Anúncio' : r.t === 'post' ? 'Publicação' : r.t === 'act' ? 'Atividade' : ''; return `<button class="ib" data-act="back" aria-label="Voltar">${I.back}</button><span class="ttl">${esc(t)}</span>`; }
   if (r.t === 'home') return `<span class="logo">POEI<i>R</i>A</span><button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>`;
   return `<span class="ttl">${r.t === 'explore' ? 'Explorar' : r.t === 'events' ? 'Provas e trilhas' : r.t === 'prof' ? esc(nm(r.uid)) : ''}</span>${r.t === 'prof' && r.uid === S.me ? `<button class="ib" data-act="act" aria-label="Atividade">${I.heart}${actCount() ? '<span class="dot"></span>' : ''}</button>` : ''}`;
 }
@@ -879,9 +1027,13 @@ function render() {
   $('#main').innerHTML = !CONFIG_OK ? setup() : !S.me ? (S.status === 'login' ? login() : '<p class="note">Carregando…</p>') : r.t === 'home' ? home() : r.t === 'explore' ? explore() : r.t === 'events' ? events() : r.t === 'act' ? activity() : r.t === 'prof' ? profile(r.uid) :
     r.t === 'fol' ? folList(r.uid, r.m) :
     r.t === 'album' ? album(r.id) :
+    r.t === 'ads' ? adsView() :
+    r.t === 'team' ? teamView(r.id) :
+    r.t === 'ad' ? adView(r.id) :
     r.t === 'post' ? ((p => p ? postCard(p) : '<p class="note">Esta publicação foi removida.</p>')(S.posts.find(p => p.id === r.id))) : '';
   for (const [k, vals] of keep) { const f = [...document.querySelectorAll('#main form')].find(x => fk(x) === k); if (f) { vals.forEach(([n, v]) => { if (f.elements[n]) f.elements[n].value = v; }); if (ak && ak[0] === k && f.elements[ak[1]]) f.elements[ak[1]].focus({preventScroll: true}); } }
   const sf = $('#sf'); if (sf && !keep.some(k => k[0] === 'sf')) sf.elements.q.value = S.q;
+  const asf = $('#adsf'); if (asf && !keep.some(k => k[0] === 'adsf')) asf.elements.q.value = S.adq || '';
   for (const [id, x] of cars) { const c = document.querySelector(`.car[data-id="${CSS.escape(id)}"]`); if (c) { c.scrollLeft = x; dots(c); } }
   $('#top').innerHTML = header(); $('#nav').innerHTML = nav();
   window.scrollTo(0, y);
@@ -962,6 +1114,45 @@ document.addEventListener('change', e => {
   const f = el.files && el.files[0]; if (!f) return; const v = {file: f, url: URL.createObjectURL(f)};
   if (el.name === 'avatar') S.pfAv = v; else if (el.name === 'carphoto') S.pfCar = v; render();
 });
+$('#tlogo').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; S.tLogo = f; const im = document.createElement('img'); im.className = 'tlogo sm'; im.id = 'tlogoprev'; im.src = URL.createObjectURL(f); $('#tlogoprev').replaceWith(im); $('#tlogotxt').textContent = 'Logo escolhida · toque para trocar'; });
+$('#tf').addEventListener('submit', async e => {
+  e.preventDefault(); if (S.busy) return; const msg = $('#tmsg'), name = $('#tname').value.trim().replace(/\s+/g, ' '), city = $('#tcity').value, desc = $('#tdesc').value.trim();
+  if (!name) { msg.textContent = 'Dê um nome para a equipe.'; return; }
+  if (!S.tEdit && (S.teams || []).some(t => t.name.toLowerCase() === name.toLowerCase())) { msg.textContent = 'Já existe uma equipe com esse nome. Procure por ela no Explorar e entre.'; return; }
+  S.busy = true; $('#tgo').disabled = true;
+  try {
+    const old = S.tEdit ? (S.teams || []).find(t => t.id === S.tEdit) : null;
+    let logo = old ? old.logo || '' : ''; if (S.tLogo) { msg.textContent = 'Enviando logo…'; logo = (await S.assets.upload(await shrink(S.tLogo, 600))).id; }
+    if (old) { await S.db.doc('teams/' + old.id).update({name, city, desc, logo}); toast('Equipe atualizada'); }
+    else { const ref = await S.db.collection('teams').add({name, city, desc, logo, owner: S.me, created: Date.now()}); const pr = prof(S.me);
+      await S.db.doc('profiles/' + key(S.me)).set(Object.assign({}, pr, {uid: S.me, name: pr.name || S.authName || 'Piloto', teamId: ref.id, team: name})); S.editing = false; toast('Equipe criada! Você já é integrante.'); go({t: 'team', id: ref.id}); }
+    $('#tsheet').hidden = true;
+  } catch (er) { msg.textContent = er && /permission/.test(er.code || '') ? 'Falta publicar as regras novas do Firebase.' : 'Não foi possível salvar a equipe.'; }
+  finally { S.busy = false; $('#tgo').disabled = false; }
+});
+document.addEventListener('change', e => { if (e.target.name === 'teamId' && e.target.value === '__new') { e.target.value = prof(S.me).teamId || ''; openTeamSheet(null); } });
+$('#afile').addEventListener('change', e => {
+  S.adFiles = [...(e.target.files || [])].filter(f => /^image\//.test(f.type) || !f.type).slice(0, 5);
+  $('#athumbs').innerHTML = ''; S.adFiles.forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; $('#athumbs').append(im); });
+  $('#apick').textContent = S.adFiles.length ? `${S.adFiles.length} ${S.adFiles.length === 1 ? 'foto escolhida' : 'fotos escolhidas'} · toque para trocar` : 'Fotos do item (até 5)';
+});
+$('#af').addEventListener('submit', async e => {
+  e.preventDefault(); if (S.busy) return; const msg = $('#amsg');
+  const title = $('#atitle').value.trim(), price = parsePrice($('#aprice').value), category = $('#acat').value, city = $('#acity').value, desc = $('#adesc').value.trim(), whats = $('#awhats').value.trim();
+  if (!title) { msg.textContent = 'Escreva o que você está vendendo.'; return; }
+  if (!category) { msg.textContent = 'Escolha a categoria.'; return; }
+  if (!S.adFiles.length) { msg.textContent = 'Coloque pelo menos uma foto do item.'; return; }
+  S.busy = true; $('#ago').disabled = true;
+  try {
+    const imgs = []; for (let k = 0; k < S.adFiles.length; k++) { msg.textContent = `Enviando foto ${k + 1} de ${S.adFiles.length}…`; imgs.push((await S.assets.upload(await shrink(S.adFiles[k]))).id); }
+    msg.textContent = 'Publicando…';
+    const data = {author: S.me, created: Date.now(), title, category, city, desc, whats, imgs, sold: false}; if (price !== null) data.price = price;
+    await S.db.collection('ads').add(data);
+    if (whats && !prof(S.me).whats) { try { await S.db.doc('profiles/' + key(S.me)).set(Object.assign({}, prof(S.me), {uid: S.me, whats})); } catch (er) {} }
+    $('#asheet').hidden = true; S.adcat = ''; toast('Anúncio publicado!'); if (S.route.t !== 'ads') go({t: 'ads'}); else render();
+  } catch (er) { msg.textContent = (er && DBERR(er.code)) || (er && /permission/.test(er.code || '') ? 'Falta publicar as regras novas do Firebase.' : 'Não deu para publicar. Tente de novo.'); }
+  finally { S.busy = false; $('#ago').disabled = false; }
+});
 $('#resfile').addEventListener('change', async e => {
   const files = [...(e.target.files || [])], id = S.resFor, p0 = S.posts.find(x => x.id === id); if (!files.length || !p0 || p0.author !== S.me) return;
   const ok = files.filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)), big = ok.filter(f => f.size > 8000000), use = ok.filter(f => f.size <= 8000000);
@@ -1038,7 +1229,7 @@ function showMB(el) {
   if (r.top - top > 200) box.style.bottom = (window.innerHeight - r.top + 6) + 'px'; else box.style.top = (r.bottom + 6) + 'px';
   box.hidden = false; loadImgs(box);
 }
-document.addEventListener('input', e => { const el = e.target; if (el.id === 'ccap' || el.id === 'cpeople' || (el.form && (el.form.id === 'ccf' || el.form.classList.contains('cedit')))) showMB(el); });
+document.addEventListener('input', e => { const el = e.target; if (el.id === 'ccap' || el.id === 'cpeople' || (el.form && el.form.classList.contains('capf')) || (el.form && (el.form.id === 'ccf' || el.form.classList.contains('cedit')))) showMB(el); });
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-mention]');
   if (b && MB.el && MB.mode === 'people') { e.preventDefault(); S.people = [...(S.people || []), b.dataset.mention]; MB.el.value = ''; renderChips(); hideMB(); return; }
@@ -1101,6 +1292,33 @@ document.addEventListener('click', async e => {
     case 'album': closeStory(); $('#csheet').hidden = true; S.cpost = null; go({t: 'album', id}); break;
     case 'addalbum': openSheet('foto', id); break;
     case 'untag': S.people = (S.people || []).filter(u => u !== uid); renderChips(); break;
+    case 'delacc': S.delOpen = !S.delOpen; render(); break;
+    case 'delgo': { const c = ($('#delconf') || {}).value || '', pw = ($('#delpass') || {}).value || '';
+      if (c.trim().toUpperCase() !== 'EXCLUIR') { $('#delmsg').textContent = 'Digite EXCLUIR para confirmar.'; break; }
+      if (S.hasPass && !pw) { $('#delmsg').textContent = 'Digite sua senha.'; break; }
+      t.disabled = true;
+      try { await deleteAccount(pw); S.delOpen = false; toast('Sua conta foi excluída. Até a próxima trilha!'); }
+      catch (er) { t.disabled = false; const m = $('#delmsg'); if (m) m.textContent = AUTHERR[er && er.code] || (er && er.code === 'auth/requires-recent-login' ? 'Por segurança, saia da conta, entre de novo e repita.' : 'Não foi possível excluir agora' + (er && er.code ? ' (' + er.code + ')' : '') + '.'); }
+      break; }
+    case 'block': { if (!need() || uid === S.me) break; if (t.dataset.ok !== '1') { t.dataset.ok = '1'; t.textContent = 'Toque de novo para bloquear'; break; }
+      try { await setBlocks([...new Set([...(S.blocks || []), uid])]); if (isFol(uid)) await toggle('follows', S.me + '__' + uid, true, null); S.menu = null; toast(nm(uid) + ' foi bloqueado(a)'); } catch (er) { toast(er && /permission/.test(er.code || '') ? 'Falta publicar as regras novas do Firebase.' : 'Não foi possível bloquear.'); } break; }
+    case 'unblock': try { await setBlocks((S.blocks || []).filter(x => x !== uid)); toast('Desbloqueado'); } catch (er) { toast('Não foi possível desbloquear.'); } break;
+    case 'editcap': S.editCap = S.editCap === id ? null : id; S.menu = null; render(); { const f = document.getElementById('cap-' + id); if (f) f.elements.caption.focus(); } break;
+    case 'team': go({t: 'team', id}); break;
+    case 'tnew': openTeamSheet(null); break;
+    case 'tedit': openTeamSheet((S.teams || []).find(x => x.id === id)); break;
+    case 'tclose': $('#tsheet').hidden = true; break;
+    case 'tjoin': case 'tleave': { if (!need()) break; const pr = prof(S.me), t2 = (S.teams || []).find(x => x.id === id);
+      try { await S.db.doc('profiles/' + key(S.me)).set(Object.assign({}, pr, {uid: S.me, name: pr.name || S.authName || 'Piloto', teamId: a === 'tjoin' ? id : '', team: a === 'tjoin' && t2 ? t2.name : ''})); toast(a === 'tjoin' ? 'Você entrou na equipe!' : 'Você saiu da equipe'); } catch (er) { toast('Não foi possível atualizar.'); } break; }
+    case 'ads': go({t: 'ads'}); break;
+    case 'ad': go({t: 'ad', id}); break;
+    case 'adcat': S.adcat = t.dataset.f; render(); break;
+    case 'adnew': openAdSheet(); break;
+    case 'adclose': $('#asheet').hidden = true; break;
+    case 'adsold': { const a = (S.ads || []).find(x => x.id === id); if (!a || a.author !== S.me) break; try { await S.db.doc('ads/' + id).update({sold: !a.sold}); toast(a.sold ? 'Anúncio reativado' : 'Marcado como vendido'); } catch (er) { toast('Não foi possível atualizar.'); } break; }
+    case 'addel': { const a = (S.ads || []).find(x => x.id === id); if (!a) break; if (t.dataset.ok !== '1') { t.dataset.ok = '1'; t.textContent = 'Toque de novo para apagar'; break; }
+      try { await S.db.doc('ads/' + id).delete(); for (const im of a.imgs || []) if (String(im).startsWith('fs:')) { try { await S.db.doc('images/' + im.slice(3)).delete(); } catch (er) {} } toast('Anúncio apagado'); if (S.route.t === 'ad') back(); } catch (er) { toast('Não foi possível apagar.'); } break; }
+    case 'adreport': if (need()) { try { await S.db.collection('reports').add({post: id, kind: 'ad', by: S.me, created: Date.now()}); toast('Denúncia enviada aos moderadores'); } catch (er) { toast('Não foi possível denunciar.'); } } break;
     case 'seeklist': S.seekPost = id; renderSeek(); $('#ssheet').hidden = false; break;
     case 'seekrole': S.seekRole = t.dataset.f; document.querySelectorAll('#seekf .seg button').forEach(b => b.classList.toggle('on', b.dataset.f === S.seekRole)); break;
     case 'seekleave': try { await S.db.doc('seeking/' + key(id + '__' + S.me)).delete(); toast('Que bom! Boa prova para a dupla.'); } catch (er) { toast('Não foi possível sair da lista.'); } break;
@@ -1130,7 +1348,7 @@ document.addEventListener('click', async e => {
     case 'act': S.seen = Date.now(); try { localStorage.setItem('poeira-seen', S.seen); } catch (er) {} go({t: 'act'}); break;
     case 'prof': if (!(S.route.t === 'prof' && S.route.uid === uid)) go({t: 'prof', uid}); break;
     case 'post': closeStory(); $('#csheet').hidden = true; S.cpost = null; go({t: 'post', id}); break;
-    case 'edit': S.editing = !S.editing; S.pfAv = S.pfCar = null; render(); break;
+    case 'edit': S.editing = !S.editing; S.pfAv = S.pfCar = null; S.delOpen = false; render(); break;
     case 'story': openStory(uid); break;
     case 'snext': nextStory(); break;
     case 'sprev': prevStory(); break;
@@ -1158,10 +1376,12 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('keydown', e => { if ($('#story').hidden) return; if (e.key === 'ArrowRight') nextStory(); else if (e.key === 'ArrowLeft') prevStory(); else if (e.key === 'Escape') closeStory(); });
-document.addEventListener('input', e => { if (e.target.form && e.target.form.id === 'sf') { S.q = e.target.value; render(); } });
+document.addEventListener('input', e => { if (e.target.form && e.target.form.id === 'sf') { S.q = e.target.value; render(); } if (e.target.form && e.target.form.id === 'adsf') { S.adq = e.target.value; render(); } });
 document.addEventListener('submit', async e => {
   const f = e.target;
   if (f.id === 'sf') { e.preventDefault(); return; }
+  if (f.classList.contains('capf')) { e.preventDefault(); const id = f.dataset.post, p = S.posts.find(x => x.id === id); if (!p || p.author !== S.me) return; const caption = f.elements.caption.value.trim();
+    try { await S.db.doc('posts/' + id).update({caption, mentions: findMentions(caption), editedAt: Date.now()}); S.editCap = null; render(); toast('Legenda atualizada'); } catch (er) { toast('Não foi possível salvar a legenda.'); } return; }
   if (f.id === 'seekf') { e.preventDefault(); if (!need()) return; const id = S.seekPost, note = f.elements.note.value.trim(), w = f.elements.whats ? f.elements.whats.value.trim() : '';
     try { if (w) { const pr = prof(S.me); await S.db.doc('profiles/' + key(S.me)).set(Object.assign({}, pr, {uid: S.me, whats: w})); }
       await S.db.doc('seeking/' + key(id + '__' + S.me)).set({post: id, user: S.me, role: S.seekRole === 'navegador' ? 'navegador' : 'piloto', note, created: Date.now()}); toast('Você entrou na lista!');
@@ -1191,7 +1411,7 @@ document.addEventListener('submit', async e => {
       let car = Object.assign({}, pr.car || {}); const cf = S.pfCar && S.pfCar.file;
       if (cf) { toast('Enviando foto do veículo…'); car.photo = (await S.assets.upload(await shrink(cf, 1280))).id; }
       car.year = v('caryear'); car.tires = v('cartires'); car.prep = v('carprep');
-      await S.db.doc('profiles/' + key(S.me)).set({uid: S.me, name: v('name'), role: v('role'), bio: v('bio'), vehicle: v('vehicle'), team: v('team'), number: v('number'), whats: v('whats'), avatar, car});
+      await S.db.doc('profiles/' + key(S.me)).set({uid: S.me, name: v('name'), role: v('role'), bio: v('bio'), vehicle: v('vehicle'), team: v('teamId') && v('teamId') !== '__new' ? (((S.teams || []).find(t => t.id === v('teamId')) || {}).name || '') : (!pr.teamId ? (pr.team || '') : ''), teamId: v('teamId') === '__new' ? (pr.teamId || '') : v('teamId'), number: v('number'), whats: v('whats'), avatar, car});
       S.editing = false; S.pfAv = S.pfCar = null; render(); toast('Perfil salvo');
     } catch (er) { toast((er && DBERR(er.code)) || 'Não foi possível salvar' + (er && er.code ? ' (' + er.code + ')' : '') + '.'); }
   }
@@ -1209,16 +1429,19 @@ if (auth) {
   S.db = mkDb(); S.assets = mkAssets();
   onAuthStateChanged(auth, async u => {
     unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = [];
-    Object.assign(S, {posts: [], likes: [], going: [], comments: [], follows: [], saves: [], profiles: {}, reports: [], stack: [], route: {t: 'home'}, editing: false, onboard: false});
+    Object.assign(S, {raw: {}, blocks: [], posts: [], likes: [], going: [], comments: [], follows: [], saves: [], profiles: {}, reports: [], stack: [], route: {t: 'home'}, editing: false, onboard: false});
     if (!u) { S.me = null; S.canWrite = false; S.canEdit = false; S.status = 'login'; render(); return; }
     S.me = u.uid; S.authName = u.displayName || ''; S.email = u.email || ''; S.hasPass = (u.providerData || []).some(x => x.providerId === 'password'); S.canWrite = true; S.status = 'loading';
     try { S.canEdit = (await getDoc(doc(fs, 'admins/' + u.uid))).exists(); } catch (e) { S.canEdit = false; }
     const db = S.db;
-    unsubs.push(sub(db.collection('posts').orderBy('created', 'desc').limit(300), d => { const seen = new Set(); S.posts = d.filter(x => !seen.has(x.id) && seen.add(x.id));
+    unsubs.push(sub(db.collection('posts').orderBy('created', 'desc').limit(300), d => { S.raw = S.raw || {}; S.raw.posts = d; applyBlocks();
       if (S.deep && S.posts.some(x => x.id === S.deep) && !S.onboard) { const id = S.deep; S.deep = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => go({t: 'post', id}), 0); } }));
     for (const c of ['likes', 'going', 'follows']) unsubs.push(sub(db.collection(c).limit(2000), d => S[c] = d));
     unsubs.push(sub(db.collection('saves').where('user', '==', u.uid).limit(1000), d => S.saves = d));
-    unsubs.push(sub(db.collection('comments').orderBy('created', 'asc').limit(2000), d => S.comments = d));
+    unsubs.push(sub(db.collection('comments').orderBy('created', 'asc').limit(2000), d => { S.raw = S.raw || {}; S.raw.comments = d; applyBlocks(); }));
+    unsubs.push(sub(db.collection('blocks').where('owner', '==', u.uid).limit(1), d => { S.blocks = (d[0] && d[0].uids) || []; applyBlocks(); }, true));
+    unsubs.push(sub(db.collection('ads').orderBy('created', 'desc').limit(300), d => { S.ads = d; }, true));
+    unsubs.push(sub(db.collection('teams').limit(300), d => { S.teams = d; }, true));
     unsubs.push(sub(db.collection('seeking').limit(1000), d => { S.seeking = d; }, true));
     unsubs.push(sub(db.collection('verified').limit(500), d => { S.verified = {}; d.forEach(x => { if (x.uid) S.verified[x.uid] = true; }); }, true));
     if (S.canEdit) unsubs.push(sub(db.collection('orgRequests').limit(200), d => { S.orgReqs = d.filter(x => x.uid); }, true));
