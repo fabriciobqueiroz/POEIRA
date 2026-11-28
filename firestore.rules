@@ -13,6 +13,12 @@ service cloud.firestore {
       allow write: if false; // crie pelo console do Firebase
     }
 
+    match /orgRequests/{uid} {
+      allow read: if signed() && (resource.data.uid == me() || admin());
+      allow create: if signed() && uid == me() && data().uid == me();
+      allow delete: if signed() && (uid == me() || admin());
+    }
+
     match /verified/{uid} {
       allow read: if signed();
       allow write: if admin();
@@ -28,7 +34,7 @@ service cloud.firestore {
     match /posts/{id} {
       allow read: if signed();
       allow create: if signed() && data().author == me()
-        && data().kind in ['foto', 'prova', 'trilha']
+        && (data().kind == 'foto' || (data().kind in ['prova', 'trilha'] && (admin() || exists(/databases/$(database)/documents/verified/$(me())))))
         && data().imgs is list && data().imgs.size() <= 5
         && data().caption is string && data().caption.size() <= 1500;
       allow update: if signed() && resource.data.author == me() && data().author == me();
