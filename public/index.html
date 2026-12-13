@@ -520,7 +520,8 @@ async function pdfDownload() {
   if (NATIVE) { const P = window.Capacitor.Plugins || {}, FS = P.Filesystem;
     if (!FS) { toast('Atualize o app para baixar arquivos.'); return; }
     try { const data = await b64Blob(PDFCUR.blob);
-      try { await FS.writeFile({path: 'Poeira/' + name, data, directory: 'DOCUMENTS', recursive: true}); toast('PDF salvo em Documentos › Poeira'); }
+      const ios = window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios';
+      try { if (ios && P.Share) throw 'ios'; await FS.writeFile({path: 'Poeira/' + name, data, directory: 'DOCUMENTS', recursive: true}); toast('PDF salvo em Documentos › Poeira'); }
       catch (e1) { const w = await FS.writeFile({path: name, data, directory: 'CACHE'}); if (P.Share) await P.Share.share({title: name, files: [w.uri], dialogTitle: 'Salvar ou enviar o PDF'}); else throw e1; }
     } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Não foi possível baixar o PDF.'); }
     return; }
