@@ -177,10 +177,14 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .garage div{padding:10px 14px}.garage h3{margin:0;font:800 22px/1.1 var(--C)}.garage dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:6px 0 0;font-size:14px}.garage dt{color:var(--soft)}.garage dd{margin:0;overflow-wrap:anywhere}
 .resb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;background:var(--mud);color:#f6ead8;font-weight:700;min-height:46px;border-top:1px solid #0003}
 .pdfv{position:fixed;inset:0;z-index:14;background:#2b2b2b;display:flex;flex-direction:column}.pdfv[hidden]{display:none}
-.pdfv header{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 6px 6px 14px;background:var(--mud);color:#f6ead8}
+.pdfv header{display:flex;align-items:center;gap:6px;padding:max(calc(env(safe-area-inset-top) + 6px), 10px) 6px 6px 14px;background:var(--mud);color:#f6ead8}
 .pdfv header b{flex:1;font:800 18px var(--C);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdfv header a{color:#f6ead8;font-weight:700;font-size:14px;padding:8px}
-.pdfv .pages{flex:1;overflow:auto;padding:10px;display:grid;gap:10px;justify-items:center;align-content:start}.pdfv canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px #0006}
-#pdfback[hidden],#pdfdl[hidden]{display:none}
+.pdfv .pages{flex:1;overflow:auto;padding:10px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}.pdfv .pz{margin:0 auto;display:grid;gap:10px}.pdfv canvas{width:100%;height:auto;display:block;background:#fff;box-shadow:0 2px 10px #0006}
+.pdfv .pdfb{border:0;background:#f6ead8;color:var(--mud);font-weight:800;font-size:14px;border-radius:999px;padding:0 14px;min-height:38px;flex:none}
+.pdfv .pdfx{color:#f6ead8;width:46px;height:46px;font-size:22px;flex:none}
+.pdfv .pzh{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#000c;color:#fff;font-size:13px;padding:8px 14px;border-radius:16px;width:max-content;max-width:88%;text-align:center;pointer-events:none;transition:opacity .4s}
+.pdfv .pzh[hidden]{display:none}
+#pdfback[hidden],#pdfdl[hidden]{display:none}#pdfback{color:#f6ead8;width:44px;height:44px;font-size:30px}
 .rlist{display:grid;gap:8px;width:100%;max-width:640px}.ritem{display:flex;gap:6px}.ropen{flex:1;display:flex;align-items:center;gap:10px;border:0;border-radius:12px;background:#3a3a3a;color:#f2f2f2;padding:12px 14px;min-height:56px;text-align:left}.ropen b{flex:1;overflow-wrap:anywhere}.ropen small{color:#bbb}.rdel{border:0;border-radius:12px;background:#3a3a3a;color:#f2a3a3;min-width:52px;font-size:18px}
 .pdfv .pmsg{color:#ddd;text-align:center;padding:30px}
 .seekb{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:1px solid var(--line);background:var(--card);padding:10px 14px;min-height:48px;text-align:left;font-size:14.5px}
@@ -352,7 +356,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <div class="scap" id="scap"></div>
 </div></div>
 <div class="mbox" id="mbox" hidden></div>
-<div class="pdfv" id="pdfv" hidden><header><button class="ib" style="color:#f6ead8" id="pdfback" data-act="resback" aria-label="Voltar à lista" hidden>‹</button><b id="pdft">Resultados</b><a id="pdfdl" hidden>Baixar</a><button class="ib" style="color:#f6ead8" data-act="pdfclose" aria-label="Fechar">✕</button></header><div class="pages" id="pdfpages"></div></div>
+<div class="pdfv" id="pdfv" hidden><header><button class="ib" id="pdfback" data-act="resback" aria-label="Voltar à lista" hidden>‹</button><b id="pdft">Resultados</b><button type="button" class="pdfb" id="pdfdl" data-act="pdfdl" hidden>⬇ Baixar</button><button class="ib pdfx" data-act="pdfclose" aria-label="Fechar">✕</button></header><div class="pages" id="pdfpages"></div><div class="pzh" id="pzh" hidden>Abra dois dedos para dar zoom ou toque duas vezes</div></div>
 <input type="file" accept="application/pdf,.pdf" id="resfile" multiple hidden>
 <div class="toast" id="toast" hidden></div>
 
@@ -489,36 +493,69 @@ const resOf = ev => Array.isArray(ev && ev.results) ? ev.results : ev && ev.resu
 const resName = r => String(r.name || 'Resultados').replace(/\.pdf$/i, '');
 function openResList(p) {
   const list = resOf(p.event), own = p.author === S.me, box = $('#pdfpages');
-  PDFTOK++; $('#pdft').textContent = 'Resultados · ' + p.event.name; $('#pdfdl').hidden = true; $('#pdfback').hidden = true; $('#pdfv').hidden = false;
+  PDFTOK++; PDFCUR = null; $('#pdft').textContent = 'Resultados · ' + p.event.name; $('#pdfdl').hidden = true; $('#pdfback').hidden = true; pdfShow();
   box.innerHTML = `<div class="rlist">${list.map((r, i) => `<div class="ritem"><button class="ropen" data-act="resopen" data-id="${esc(p.id)}" data-i="${i}"><span>📄</span><b>${esc(resName(r))}</b><small>${r.size ? (r.size >= 1048576 ? (r.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(r.size / 1024)) + ' KB') : ''}</small><span>›</span></button>${own ? `<button class="rdel" data-act="resdel" data-id="${esc(p.id)}" data-i="${i}" aria-label="Remover">✕</button>` : ''}</div>`).join('') || '<p class="pmsg">Nenhum resultado publicado.</p>'}
   ${own ? `<button class="btn" style="justify-self:center;margin-top:6px" data-act="addres" data-id="${esc(p.id)}">+ Adicionar PDFs</button>` : ''}</div>`;
 }
+let PDFCUR = null; const PZ = {base: 0, z: 1};
+function pzHint() { if (localStorage.getItem('pzh')) return; const h = $('#pzh'); h.hidden = false; h.style.opacity = 1; setTimeout(() => { h.style.opacity = 0; setTimeout(() => { h.hidden = true; }, 450); }, 3500); try { localStorage.setItem('pzh', '1'); } catch (e) {} }
+function pzSet(z, fx, fy) {
+  const box = $('#pdfpages'), pz = $('#pz'); if (!pz) return; z = Math.max(1, Math.min(4, z));
+  const r = box.getBoundingClientRect(), ox = fx - r.left, oy = fy - r.top, cx = (box.scrollLeft + ox) / PZ.z, cy = (box.scrollTop + oy) / PZ.z;
+  PZ.z = z; pz.style.width = (PZ.base * z) + 'px'; box.scrollLeft = cx * z - ox; box.scrollTop = cy * z - oy;
+}
+(() => { const box = document.getElementById('pdfpages'); let d0 = 0, z0 = 1, lastTap = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+  box.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = PZ.z; e.preventDefault(); }
+    else if (e.touches.length === 1) { const now = Date.now(); if (now - lastTap < 300 && $('#pz')) { e.preventDefault(); const t = e.touches[0]; pzSet(PZ.z > 1.2 ? 1 : 2.5, t.clientX, t.clientY); lastTap = 0; } else lastTap = now; } }, {passive: false});
+  box.addEventListener('touchmove', e => { if (e.touches.length === 2 && d0) { e.preventDefault(); const [x, y] = mid(e.touches); pzSet(z0 * dist(e.touches) / d0, x, y); } }, {passive: false});
+  box.addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; });
+  box.addEventListener('dblclick', e => { if ($('#pz')) pzSet(PZ.z > 1.2 ? 1 : 2.5, e.clientX, e.clientY); });
+  box.addEventListener('wheel', e => { if (e.ctrlKey && $('#pz')) { e.preventDefault(); pzSet(PZ.z * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); } }, {passive: false});
+  ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => { if (!$('#pdfv').hidden) e.preventDefault(); }, {passive: false}));
+})();
+const b64Blob = blob => new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = bad; fr.readAsDataURL(blob); });
+async function pdfDownload() {
+  if (!PDFCUR) return; const name = (PDFCUR.name || 'resultado').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80) + '.pdf';
+  if (NATIVE) { const P = window.Capacitor.Plugins || {}, FS = P.Filesystem;
+    if (!FS) { toast('Atualize o app para baixar arquivos.'); return; }
+    try { const data = await b64Blob(PDFCUR.blob);
+      try { await FS.writeFile({path: 'Poeira/' + name, data, directory: 'DOCUMENTS', recursive: true}); toast('PDF salvo em Documentos › Poeira'); }
+      catch (e1) { const w = await FS.writeFile({path: name, data, directory: 'CACHE'}); if (P.Share) await P.Share.share({title: name, files: [w.uri], dialogTitle: 'Salvar ou enviar o PDF'}); else throw e1; }
+    } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Não foi possível baixar o PDF.'); }
+    return; }
+  const file = new File([PDFCUR.blob], name, {type: 'application/pdf'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: name}); } catch (e) {} return; }
+  const a = document.createElement('a'), u = URL.createObjectURL(PDFCUR.blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+function pdfClose(fromPop) { PDFTOK++; PDFCUR = null; $('#pdfv').hidden = true; $('#pdfpages').innerHTML = ''; if (!fromPop && history.state && history.state.pdf) history.back(); }
+function pdfShow() { if ($('#pdfv').hidden && !(history.state && history.state.pdf)) history.pushState({pdf: 1}, ''); $('#pdfv').hidden = false; }
+window.addEventListener('popstate', () => { if (!$('#pdfv').hidden) pdfClose(true); });
 async function openPdf(p, i) {
   const r = resOf(p.event)[i]; if (!r) return;
   const tok = ++PDFTOK, box = $('#pdfpages'), dl = $('#pdfdl'), alive = () => tok === PDFTOK && !$('#pdfv').hidden, msg = t => { if (alive()) box.innerHTML = `<p class="pmsg">${t}</p>`; };
-  $('#pdft').textContent = resName(r); dl.hidden = true; $('#pdfback').hidden = resOf(p.event).length < 2 && p.author !== S.me; $('#pdfv').hidden = false; S.pdfPost = p.id;
+  $('#pdft').textContent = resName(r); dl.hidden = true; PDFCUR = null; $('#pdfback').hidden = resOf(p.event).length < 2 && p.author !== S.me; pdfShow(); S.pdfPost = p.id;
   try {
     const ids = r.ids || []; let got = 0; msg(`Baixando o PDF… 0 de ${ids.length}`);
     const parts = await Promise.all(ids.map(async id => { const x = await getDoc(doc(fs, 'images/' + id)), d = x.exists() && x.data().data; if (typeof d !== 'string' || !d.startsWith('b64:')) throw {code: 'not-found'}; got++; msg(`Baixando o PDF… ${got} de ${ids.length}`); return u8of(d.slice(4)); }));
     if (!alive()) return;
     const blob = new Blob(parts, {type: 'application/pdf'}), url = URL.createObjectURL(blob);
-    dl.href = url; dl.download = resName(r) + '.pdf'; dl.textContent = NATIVE ? '' : 'Baixar'; dl.hidden = NATIVE;
+    PDFCUR = {blob, name: resName(r)}; dl.hidden = false; void url;
     msg('Abrindo o PDF…');
     const timeout = new Promise((_, bad) => setTimeout(() => bad({code: 'pdf-timeout'}), 25000));
     if (!PDFJS) { PDFJS = await Promise.race([import('./vendor/pdf.min.mjs'), timeout]); PDFJS.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', location.href).href; }
     const pdf = await Promise.race([PDFJS.getDocument({data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false}).promise, timeout]);
-    if (!alive()) return; box.innerHTML = '';
-    const w = Math.min(box.clientWidth - 20, 900), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!alive()) return; box.innerHTML = '<div class="pz" id="pz"></div>'; const pz = $('#pz');
+    const w = Math.min(box.clientWidth - 20, 900), dpr = Math.min(2, window.devicePixelRatio || 1) * 2; PZ.base = w; PZ.z = 1; pz.style.width = w + 'px';
     for (let k = 1; k <= pdf.numPages; k++) {
       if (!alive()) break;
       const pg = await pdf.getPage(k), vp0 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: (w / vp0.width) * dpr}), c = document.createElement('canvas');
-      c.width = vp.width; c.height = vp.height; c.style.width = (vp.width / dpr) + 'px'; box.append(c);
+      c.width = vp.width; c.height = vp.height; pz.append(c); if (k === 1) pzHint();
       await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
     }
   } catch (e) {
     if (!alive()) return;
-    box.innerHTML = `<p class="pmsg">Não foi possível mostrar o PDF aqui.${dl.href && !NATIVE ? ' Toque em <b>Baixar</b>, no topo, para abrir no leitor do celular.' : ' Tente de novo com uma internet melhor.'}</p>`;
-    if (dl.href && !NATIVE) dl.hidden = false;
+    box.innerHTML = `<p class="pmsg">Não foi possível mostrar o PDF aqui.${PDFCUR ? ' Toque em <b>Baixar</b>, no topo, para salvar e abrir no leitor do celular.' : ' Tente de novo com uma internet melhor.'}</p>`;
   }
 }
 async function uploadVideo(res, onp) {
@@ -1576,7 +1613,8 @@ document.addEventListener('click', async e => {
         await S.db.doc('posts/' + id).update({event: ev}); for (const x of r.ids || []) { try { await S.db.doc('images/' + x).delete(); } catch (er) {} }
         toast('Arquivo removido'); setTimeout(() => { const q = S.posts.find(x => x.id === id); if (q) openResList(q); }, 300);
       } catch (er) { toast('Não foi possível remover.'); } break; }
-    case 'pdfclose': PDFTOK++; $('#pdfv').hidden = true; $('#pdfpages').innerHTML = ''; break;
+    case 'pdfclose': pdfClose(); break;
+    case 'pdfdl': pdfDownload(); break;
     case 'addres': S.resFor = id; $('#resfile').value = ''; $('#resfile').click(); break;
     case 'vplay': playVid(t.closest('.vwrap').dataset.vid, t.closest('.vwrap')); break;
     case 'editlink': S.editLink = S.editLink === id ? null : id; render(); { const f = document.getElementById('lk-' + id); if (f) f.elements.link.focus(); } break;
